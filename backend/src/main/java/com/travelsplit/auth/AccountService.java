@@ -34,7 +34,9 @@ public class AccountService {
     }
 
     public record Profile(UUID id, String username, String name, String email, String avatarBg) {}
-    public record Registration(String username, String name, String email, String password, String avatarBg) {}
+    public record Registration(String username, String name, String email, String password, String avatarBg) {
+        @Override public String toString() { return "Registration[redacted]"; }
+    }
     private record StoredAccount(Profile profile, String hash) {}
 
     public Profile register(Registration input) {

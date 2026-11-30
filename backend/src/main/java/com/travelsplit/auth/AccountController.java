@@ -16,8 +16,12 @@ public class AccountController {
         this.accounts = accounts;
     }
 
-    record Credentials(String identifier, String password) {}
-    record LinkCode(String code) {}
+    record Credentials(String identifier, String password) {
+        @Override public String toString() { return "Credentials[redacted]"; }
+    }
+    record LinkCode(String code) {
+        @Override public String toString() { return "LinkCode[redacted]"; }
+    }
     record ErrorResponse(String message) {}
 
     @PostMapping("/register")
