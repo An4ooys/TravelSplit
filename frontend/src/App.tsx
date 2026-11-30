@@ -210,7 +210,6 @@ export default function App() {
                   aria-label={`Профиль: ${currentUser.name}`}
                   aria-expanded={profileMenuOpen}
                 >
-                  <span className="profile-name">{userFirstName}</span>
                   <span
                     className="profile-avatar"
                     style={{ backgroundColor: currentUser.avatarBg || '#3b6555' }}
@@ -218,6 +217,8 @@ export default function App() {
                   >
                     {currentUser.initials}
                   </span>
+                  <span className="profile-name">{userFirstName}</span>
+                  <span className="profile-caret" aria-hidden="true">▾</span>
                 </button>
 
                 {profileMenuOpen && (

@@ -400,19 +400,48 @@
 }
 
 .profile-trigger {
-  border: none;
-  background: transparent;
-  cursor: pointer;
+  border: 1px solid var(--line);
+  background: var(--card);
+  border-radius: 40px;
+  padding: 4px 14px 4px 5px;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 4px;
-  border-radius: 30px;
-  transition: opacity 0.2s ease;
+  gap: 8px;
+  cursor: pointer;
+  backdrop-filter: blur(14px);
+  transition: all 0.2s ease;
+  color: var(--ink);
 }
 
 .profile-trigger:hover {
-  opacity: 0.85;
+  background: var(--card-solid);
+  border-color: var(--accent);
+}
+
+.profile-trigger .profile-name {
+  display: inline-block !important;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.profile-trigger .profile-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  box-shadow: none;
+}
+
+.profile-caret {
+  font-size: 11px;
+  color: var(--muted);
+  margin-left: 2px;
 }
 
 /* User Popover / Profile Dropdown */

@@ -106,8 +106,8 @@ export function getInitialUser(): User | null {
       // fallback
     }
   }
-  // Default to Anna for backward compatibility with initial prototype state
-  return DEMO_USERS[0];
+  // Default to guest on initial load so login & registration buttons are immediately visible
+  return null;
 }
 
 export function setCurrentUser(user: User | null): void {
