@@ -17,6 +17,8 @@ export const fonts = [
 ] as const;
 
 type Props = {
+  forest: boolean;
+  onForest: (value: boolean) => void;
   decoration: BackgroundSettings;
   onDecoration: (settings: BackgroundSettings) => void;
   colors: ThemeColors;
@@ -69,6 +71,11 @@ export default function Appearance(props: Props) {
         </div>
         <div className="appearance-content" key={section} id={`appearance-panel-${section}`} role="tabpanel" aria-labelledby={`appearance-tab-${section}`} tabIndex={0}>
           {section === 'palette' && <>
+            <h3>Стиль интерфейса</h3>
+            <div className="workspace-segment" role="group" aria-label="Стиль интерфейса">
+              <button type="button" aria-pressed={props.forest} onClick={() => props.onForest(true)}>Живой лес</button>
+              <button type="button" aria-pressed={!props.forest} onClick={() => props.onForest(false)}>Журнал</button>
+            </div>
             <h3>Цвет акцентов</h3>
             <div className="palette-options" aria-label="Палитры акцентов">{palettes.map(palette => {
               const pair = props.dark ? palette.dark : palette.light;

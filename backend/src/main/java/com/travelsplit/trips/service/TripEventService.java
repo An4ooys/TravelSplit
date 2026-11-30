@@ -3,6 +3,8 @@ package com.travelsplit.trips.service;
 import com.travelsplit.notifications.model.NotificationType;
 import com.travelsplit.trips.model.TripEvent;
 import org.springframework.stereotype.Service;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.beans.factory.annotation.Value;
 
 import java.time.Instant;
 import java.time.ZoneId;
@@ -10,15 +12,33 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.concurrent.CopyOnWriteArrayList;
+import java.sql.Timestamp;
 
 @Service
 public class TripEventService {
 
-    private static final int MAX_CUSTOM_EVENTS = 50;
-    private final List<TripEvent> customEvents = new CopyOnWriteArrayList<>();
+    private final JdbcTemplate jdbc;
+    private final boolean demoMode;
+
+    public TripEventService(JdbcTemplate jdbc, @Value("${travelsplit.demo-mode:false}") boolean demoMode) {
+        this.jdbc = jdbc;
+        this.demoMode = demoMode;
+    }
 
     public List<TripEvent> getAllUpcomingEvents() {
+        var events = new ArrayList<>(jdbc.query("""
+            SELECT * FROM reminder_events WHERE event_at >= ?
+            """, (row, number) -> new TripEvent(
+                row.getString("id"), row.getString("trip_id"), row.getString("trip_title"),
+                row.getString("title"), row.getString("description"), NotificationType.valueOf(row.getString("event_type")),
+                row.getString("target_type"), row.getString("target_id"), row.getTimestamp("event_at").toInstant(),
+                ZoneId.of(row.getString("zone_id")), List.of(row.getString("username"))
+            ), Timestamp.from(Instant.now().minus(1, ChronoUnit.DAYS))));
+        if (demoMode) events.addAll(demoEvents());
+        return events;
+    }
+
+    private List<TripEvent> demoEvents() {
         List<TripEvent> events = new ArrayList<>();
         Instant now = Instant.now();
 
@@ -214,14 +234,15 @@ public class TripEventService {
             swissParticipants
         ));
 
-        events.addAll(customEvents);
         return events;
     }
 
-    public synchronized void addCustomEvent(TripEvent event) {
-        while (customEvents.size() >= MAX_CUSTOM_EVENTS) {
-            customEvents.remove(0);
-        }
-        customEvents.add(event);
+    public void addCustomEvent(TripEvent event) {
+        jdbc.update("""
+            INSERT INTO reminder_events (id, username, trip_id, trip_title, title, description, event_type, target_type,
+                target_id, event_at, zone_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """, event.getId(), event.getParticipantUserIds().get(0), event.getTripId(), event.getTripTitle(), event.getTitle(),
+            event.getDescription(), event.getType().name(), event.getTargetType(), event.getTargetId(),
+            Timestamp.from(event.getEventTimeUtc()), event.getZoneId().getId());
     }
 }

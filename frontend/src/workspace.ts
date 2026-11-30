@@ -1,7 +1,7 @@
 import { trips as editorialTrips, type Trip, type Member } from './trips';
 import { participantSeed } from './participantData';
 
-export type User = { id: string; username: string; displayName: string };
+export type User = { id: string; username: string; displayName: string; serverAccount?: boolean };
 export type Journey = Trip & { teamId: string; start: string; end: string; notes: string; status: 'planned' | 'completed' };
 export type Invitation = { id: string; teamId: string; inviterUserId: string; inviteeUserId: string; status: 'PENDING' | 'ACCEPTED' | 'DECLINED' };
 export type Booking = { id: string; tripId: string; type: string; title: string; date: string; code: string; amount: number; currency: string };
@@ -66,7 +66,7 @@ export function createWorkspace(): Workspace {
   const dates = [['2027-06-14', '2027-06-20'], ['2027-09-04', '2027-09-11'], ['2027-12-06', '2027-12-13']];
   const trips: Journey[] = editorialTrips.map((trip, index) => ({ ...structuredClone(trip), teamId: `team-${trip.id}`, start: dates[index][0], end: dates[index][1], notes: trip.description, status: 'planned' }));
   for (const source of participantSeed.trips.filter(item => !trips.some(trip => trip.id === item.id))) {
-    trips.push({ id: source.id, teamId: `team-${source.id}`, place: source.name.ru, destination: source.country.ru, dates: dateLabel(source.start, source.end), start: source.start, end: source.end, duration: `${dayCount(source.start, source.end)} дней`, status: source.status === 'completed' ? 'completed' : 'planned', description: source.notes.ru, notes: source.notes.ru, image: '', next: 'Новые открытия', nextWhen: 'Планируем вместе', budget: 0, expenses: [], members: [editorialTrips[0].members[0], { name: 'Иван', username: 'ivan', role: 'Участник', initials: 'ИВ' }] });
+    trips.push({ id: source.id, teamId: `team-${source.id}`, place: source.name.ru, destination: source.country.ru, dates: dateLabel(source.start, source.end), start: source.start, end: source.end, duration: `${dayCount(source.start, source.end)} дней`, status: source.status === 'completed' ? 'completed' : 'planned', description: source.notes.ru, notes: source.notes.ru, image: '', next: 'Новые открытия', nextWhen: 'Планируем вместе', budget: 0, expenses: [], bookings: [], itinerary: [], timeZone: source.id === 'italy' ? 'Europe/Rome' : 'Asia/Tokyo', members: [editorialTrips[0].members[0], { name: 'Иван', username: 'ivan', role: 'Участник', initials: 'ИВ' }] });
   }
   return {
     version: 1, currentUserId: 'demo-anna', users, trips,
@@ -105,7 +105,7 @@ export function addJourney(state: Workspace, values: { place: string; destinatio
   const id = newId(), teamId = newId();
   state.teams.push({ id: teamId, ownerUserId: state.currentUserId });
   state.memberships.push({ teamId, userId: state.currentUserId });
-  state.trips.push({ ...values, id, teamId, dates: dateLabel(values.start, values.end), duration: `${dayCount(values.start, values.end)} дней`, description: values.notes, status: 'planned', image: '', next: 'Новые открытия', nextWhen: 'Планируем вместе', members: [], expenses: [] });
+  state.trips.push({ ...values, id, teamId, dates: dateLabel(values.start, values.end), duration: `${dayCount(values.start, values.end)} дней`, description: values.notes, status: 'planned', image: '', next: 'Новые открытия', nextWhen: 'Планируем вместе', members: [], expenses: [], bookings: [], itinerary: [], timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone });
   return id;
 }
 export function requireTrip(state: Workspace, tripId: string) {

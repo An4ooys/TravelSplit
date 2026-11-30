@@ -15,7 +15,7 @@ export function DemoProfile({ onClose }: { onClose: () => void }) {
   }
   return <Dialog title="Ваша компания" onClose={onClose}>
     <p className="workspace-note">Локальный демо-режим. Переключение профиля позволяет проверить приглашения; это не авторизация. Данные доступны только в этом браузере.</p>
-    <label className="workspace-field">Сейчас я<select aria-label="Демо-профиль" value={user.id} onChange={event => { try { updateWorkspace(draft => { draft.currentUserId = event.target.value; }); setError(''); } catch (error) { setError((error as Error).message); } }}>{state.users.map(item => <option value={item.id} key={item.id}>{item.displayName} · @{item.username}</option>)}</select></label>
+    <label className="workspace-field">Сейчас я<select aria-label="Демо-профиль" value={user.id} onChange={event => { try { updateWorkspace(draft => { draft.currentUserId = event.target.value; }); setError(''); } catch (error) { setError((error as Error).message); } }}>{state.users.filter(item => !item.serverAccount).map(item => <option value={item.id} key={item.id}>{item.displayName} · @{item.username}</option>)}</select></label>
     <div className="workspace-subheading"><h3>Входящие приглашения</h3><span>{incoming.length}</span></div>
     {incoming.map(item => {
       const trip = state.trips.find(trip => trip.teamId === item.teamId), by = state.users.find(user => user.id === item.inviterUserId);

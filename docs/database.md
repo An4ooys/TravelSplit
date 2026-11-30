@@ -286,3 +286,7 @@ docker compose down -v
 - DDL-схема: `backend/database/schema.sql`
 - Базовая миграция: `backend/src/main/resources/db/migration/V1__init_schema.sql`
 - Уведомления и Telegram-бот: `backend/src/main/resources/db/migration/V2__notifications_and_telegram.sql`
+- Аккаунты и коды привязки Telegram: `V3__accounts_and_link_codes.sql`.
+- События для напоминаний: `V4__reminder_events.sql`.
+
+Docker Compose поднимает PostgreSQL. При старте бэкенда Flyway применяет миграции по порядку. `backend/database/schema.sql` содержит справочный снимок V1 и V2. Если база была создана старой версией Compose и таблица истории Flyway отсутствует, сделайте резервную копию и проверьте наличие схемы V1 перед первым стартом с `FLYWAY_BASELINE_ON_MIGRATE=true`.

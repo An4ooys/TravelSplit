@@ -15,6 +15,7 @@ if os.path.exists(_venv_site) and _venv_site not in sys.path:
     sys.path.insert(0, _venv_site)
 
 import asyncio
+import hashlib
 import hmac
 import html
 import json
@@ -148,6 +149,8 @@ async def init_db() -> None:
                        AND to_regclass('public.telegram_chat_bindings') IS NOT NULL
                        AND to_regclass('public.telegram_reminders') IS NOT NULL
                        AND to_regclass('public.telegram_delivered_notifications') IS NOT NULL
+                       AND to_regclass('public.telegram_link_codes') IS NOT NULL
+                       AND to_regclass('public.reminder_events') IS NOT NULL
                 """)
                 if not tables_ready:
                     raise RuntimeError("Start the backend to apply the Flyway migrations first.")
@@ -172,60 +175,47 @@ async def init_db() -> None:
 async def get_binding(chat_id: int) -> Optional[dict[str, Any]]:
     async with get_pool().acquire() as conn:
         row = await conn.fetchrow(
-            "SELECT user_id, telegram_username FROM telegram_chat_bindings WHERE chat_id = $1",
+            "SELECT user_id, telegram_username FROM telegram_chat_bindings WHERE chat_id = $1 AND verified = TRUE",
             chat_id,
         )
         return dict(row) if row else None
 
 
-async def save_binding(chat_id: int, user_id: str, username: Optional[str]) -> None:
-    now_dt = datetime.now(timezone.utc)
-    normalized_user = user_id.strip().lower()
-    async with get_pool().acquire() as conn:
+async def redeem_link(chat_id: int, code: str, telegram_username: Optional[str]) -> Optional[str]:
+    if not re.fullmatch(r"[A-Za-z0-9_-]{32}", code):
+        return None
+    digest = hashlib.sha256(code.encode("utf-8")).hexdigest()
+    async with get_pool().acquire() as conn, conn.transaction():
+        user_id = await conn.fetchval(
+            "DELETE FROM telegram_link_codes WHERE code_hash = $1 AND expires_at > CURRENT_TIMESTAMP RETURNING username",
+            digest,
+        )
+        if user_id is None:
+            return None
         await conn.execute(
             """
-            INSERT INTO telegram_chat_bindings (chat_id, user_id, telegram_username, created_at)
-            VALUES ($1, $2, $3, $4)
+            INSERT INTO telegram_chat_bindings (chat_id, user_id, telegram_username, verified)
+            VALUES ($1, $2, $3, TRUE)
             ON CONFLICT (chat_id) DO UPDATE SET
                 user_id = EXCLUDED.user_id,
                 telegram_username = EXCLUDED.telegram_username,
-                created_at = EXCLUDED.created_at
+                verified = TRUE,
+                created_at = CURRENT_TIMESTAMP
             """,
             chat_id,
-            normalized_user,
-            username,
-            now_dt,
+            user_id,
+            telegram_username,
         )
+        return user_id
 
 
 async def get_chats_by_user(user_id: str) -> list[int]:
     async with get_pool().acquire() as conn:
         rows = await conn.fetch(
-            "SELECT chat_id FROM telegram_chat_bindings WHERE LOWER(user_id) = LOWER($1)",
+            "SELECT chat_id FROM telegram_chat_bindings WHERE LOWER(user_id) = LOWER($1) AND verified = TRUE",
             user_id.strip(),
         )
         return [int(r["chat_id"]) for r in rows]
-
-
-async def get_available_profiles() -> list[tuple[str, str]]:
-    try:
-        async with get_pool().acquire() as conn:
-            rows = await conn.fetch(
-                "SELECT username, display_name FROM users ORDER BY LOWER(username) ASC LIMIT 12"
-            )
-        profiles: list[tuple[str, str]] = []
-        for row in rows:
-            uname = str(row["username"] or "").strip().lower()
-            if is_valid_user_id(uname):
-                label = str(row["display_name"] or uname).strip() or uname
-                profiles.append((label, uname))
-        if profiles:
-            return profiles
-    except asyncpg.UndefinedTableError:
-        pass
-    except Exception as e:
-        logger.debug("Could not load users from PostgreSQL: %s", redact_secrets(e))
-    return list(DEFAULT_PROFILES)
 
 
 async def insert_reminder(
@@ -327,11 +317,11 @@ async def get_unread_notifications_from_db(user_id: str) -> list[dict[str, Any]]
         return [dict(r) for r in rows]
 
 
-async def mark_notification_read_in_db(notif_id: int) -> None:
+async def mark_notification_read_in_db(notif_id: int, user_id: str) -> None:
     async with get_pool().acquire() as conn:
         await conn.execute(
-            "UPDATE notifications SET is_read = TRUE WHERE id = $1 AND is_read = FALSE",
-            notif_id,
+            "UPDATE notifications SET is_read = TRUE WHERE id = $1 AND user_id = $2 AND is_read = FALSE",
+            notif_id, user_id,
         )
 
 
@@ -417,6 +407,12 @@ async def fetch_upcoming_events_from_db(user_id: str) -> list[dict[str, Any]]:
                        )
                 )
                 SELECT title, trip_title, event_time, description FROM (
+                    SELECT title, trip_title, event_at AS event_time, description
+                    FROM reminder_events
+                    WHERE username = $1 AND event_at >= $2::timestamptz
+
+                    UNION ALL
+
                     SELECT
                         b.title,
                         ut.title AS trip_title,
@@ -508,19 +504,6 @@ def main_menu_keyboard() -> types.InlineKeyboardMarkup:
 def back_to_menu_keyboard() -> types.InlineKeyboardMarkup:
     markup = types.InlineKeyboardMarkup(row_width=1)
     markup.add(types.InlineKeyboardButton("🏠 В главное меню", callback_data="nav_home"))
-    return markup
-
-
-async def build_quick_link_keyboard(include_home: bool = True) -> types.InlineKeyboardMarkup:
-    profiles = await get_available_profiles()
-    markup = types.InlineKeyboardMarkup(row_width=2)
-    buttons = [
-        types.InlineKeyboardButton(label, callback_data=f"link:{u_id}")
-        for label, u_id in profiles
-    ]
-    markup.add(*buttons)
-    if include_home:
-        markup.row(types.InlineKeyboardButton("🏠 В главное меню", callback_data="nav_home"))
     return markup
 
 
@@ -620,7 +603,7 @@ def is_valid_user_id(user_id: str) -> bool:
 
 def verify_secret(provided: str) -> bool:
     if not WEBHOOK_SECRET:
-        return True
+        return False
     return hmac.compare_digest(provided or "", WEBHOOK_SECRET)
 
 
@@ -720,52 +703,41 @@ async def sync_notification_read(
 ) -> None:
     if not notif_id or notif_id <= 0:
         return
+    binding = await get_binding(chat_id)
+    if not binding or (user_id_override and binding["user_id"] != user_id_override):
+        return
+    user_id = binding["user_id"]
     try:
-        await mark_notification_read_in_db(notif_id)
-    except Exception as e:
-        logger.warning("Failed marking notification %s read in PostgreSQL: %s", notif_id, redact_secrets(e))
-
-    try:
-        user_id = (user_id_override or "").strip().lower()
-        if not is_valid_user_id(user_id):
-            binding = await get_binding(chat_id)
-            user_id = binding["user_id"] if binding else "anna"
-        if not is_valid_user_id(user_id):
-            user_id = "anna"
         session = await get_http()
         async with session.patch(
             f"{BACKEND_URL}/api/notifications/{notif_id}/read",
-            headers={"X-Demo-User-Id": user_id},
+            headers={"X-Demo-User-Id": user_id, "X-Webhook-Secret": WEBHOOK_SECRET},
             timeout=aiohttp.ClientTimeout(total=3),
-        ) as resp:
-            await resp.release()
-    except Exception:
+        ) as response:
+            if response.status < 500 and response.status != 401:
+                return
+    except (aiohttp.ClientError, asyncio.TimeoutError):
         pass
+    await mark_notification_read_in_db(notif_id, user_id)
 
 
 async def sync_all_notifications_read(chat_id: int, user_id_override: Optional[str] = None) -> None:
-    user_id = (user_id_override or "").strip().lower()
-    if not is_valid_user_id(user_id):
-        binding = await get_binding(chat_id)
-        user_id = binding["user_id"] if binding else "anna"
-    if not is_valid_user_id(user_id):
-        user_id = "anna"
-
-    try:
-        await mark_all_notifications_read_in_db(user_id)
-    except Exception as e:
-        logger.warning("Failed marking all notifications read in PostgreSQL: %s", redact_secrets(e))
-
+    binding = await get_binding(chat_id)
+    if not binding or (user_id_override and binding["user_id"] != user_id_override):
+        return
+    user_id = binding["user_id"]
     try:
         session = await get_http()
         async with session.patch(
             f"{BACKEND_URL}/api/me/notifications/read-all",
-            headers={"X-Demo-User-Id": user_id},
+            headers={"X-Demo-User-Id": user_id, "X-Webhook-Secret": WEBHOOK_SECRET},
             timeout=aiohttp.ClientTimeout(total=3),
-        ) as resp:
-            await resp.release()
-    except Exception:
+        ) as response:
+            if response.status < 500 and response.status != 401:
+                return
+    except (aiohttp.ClientError, asyncio.TimeoutError):
         pass
+    await mark_all_notifications_read_in_db(user_id)
 
 
 _TIME_MIN_RE = re.compile(r"^(\d+)(?:m|м|мин|min)$")
@@ -941,7 +913,7 @@ async def sync_undelivered_notifications(lookback_hours: int = 24) -> None:
             """
             SELECT n.id, n.user_id, n.notification_type, n.title, n.message, b.chat_id
             FROM notifications n
-            JOIN telegram_chat_bindings b ON LOWER(b.user_id) = LOWER(n.user_id)
+            JOIN telegram_chat_bindings b ON b.verified = TRUE AND LOWER(b.user_id) = LOWER(n.user_id)
             LEFT JOIN telegram_delivered_notifications d
                    ON d.notification_id = n.id AND d.chat_id = b.chat_id
             WHERE n.is_read = FALSE
@@ -1002,22 +974,19 @@ async def send_main_menu(chat_id: int, edit_message_id: Optional[int] = None) ->
 
 
 async def send_link_menu(chat_id: int, edit_message_id: Optional[int] = None) -> None:
-    pending_chat_actions.pop(chat_id, None)
     binding = await get_binding(chat_id)
-    current = f"\nСейчас: <b>{esc(binding['user_id'])}</b>" if binding else ""
-    text = f"🔗 <b>Выбор профиля</b>{current}\nНажмите на нужный или напишите <code>/link имя</code>."
-    await send_or_edit_menu(
-        chat_id,
-        text,
-        await build_quick_link_keyboard(include_home=True),
-        edit_message_id=edit_message_id,
-    )
+    current = f"\nТекущий аккаунт: <b>{esc(binding['user_id'])}</b>." if binding else ""
+    text = "🔗 Откройте профиль TravelSplit, нажмите «Привязать Telegram» и отправьте команду с кодом." + current
+    await send_or_edit_menu(chat_id, text, back_to_menu_keyboard(), edit_message_id=edit_message_id)
 
 
 async def send_notifications_menu(chat_id: int, edit_message_id: Optional[int] = None) -> None:
     pending_chat_actions.pop(chat_id, None)
     binding = await get_binding(chat_id)
-    user_id = binding["user_id"] if binding and is_valid_user_id(binding["user_id"]) else "anna"
+    if not binding:
+        await send_link_menu(chat_id, edit_message_id)
+        return
+    user_id = binding["user_id"]
 
     items: list[dict[str, Any]] = []
     try:
@@ -1030,7 +999,7 @@ async def send_notifications_menu(chat_id: int, edit_message_id: Optional[int] =
             session = await get_http()
             async with session.get(
                 f"{BACKEND_URL}/api/me/notifications",
-                headers={"X-Demo-User-Id": user_id},
+                headers={"X-Demo-User-Id": user_id, "X-Webhook-Secret": WEBHOOK_SECRET},
                 timeout=aiohttp.ClientTimeout(total=4),
             ) as resp:
                 if resp.status == 200:
@@ -1089,68 +1058,27 @@ async def send_create_reminder_menu(chat_id: int, edit_message_id: Optional[int]
     await send_or_edit_menu(chat_id, text, create_reminder_menu_keyboard(), edit_message_id=edit_message_id)
 
 
-@bot.message_handler(commands=["start", "menu"])
-async def cmd_start(message: types.Message) -> None:
+@bot.message_handler(commands=["start", "menu", "link"], chat_types=["private"])
+async def cmd_start_or_link(message: types.Message) -> None:
     chat_id = message.chat.id
     pending_chat_actions.pop(chat_id, None)
-    username = message.from_user.username if message.from_user else None
-
-    user_to_link = strip_command(message.text or "").lower()
-    if user_to_link:
-        if not is_valid_user_id(user_to_link):
-            await bot.send_message(
-                chat_id,
-                "Имя профиля должно быть латиницей, например: <code>anna</code>.",
-                reply_markup=await build_quick_link_keyboard(include_home=True),
-            )
+    code = strip_command(message.text or "")
+    if code:
+        username = message.from_user.username if message.from_user else None
+        user_id = await redeem_link(chat_id, code, username)
+        if not user_id:
+            await bot.send_message(chat_id, "Код недействителен или уже использован. Создайте новый в профиле TravelSplit.")
             return
-        await save_binding(chat_id, user_to_link, username)
-        await bot.send_message(
-            chat_id,
-            f"✅ Профиль <b>{esc(user_to_link)}</b> привязан.",
-            reply_markup=main_menu_keyboard(),
-        )
+        await bot.send_message(chat_id, f"✅ Аккаунт <b>{esc(user_id)}</b> привязан.", reply_markup=main_menu_keyboard())
         schedule_catchup_sync()
         return
-
-    binding = await get_binding(chat_id)
-    if binding:
+    if await get_binding(chat_id):
         await send_main_menu(chat_id)
-    else:
-        await bot.send_message(
-            chat_id,
-            "Выберите профиль для входа:",
-            reply_markup=await build_quick_link_keyboard(include_home=True),
-        )
-
-
-@bot.message_handler(commands=["link"])
-async def cmd_link(message: types.Message) -> None:
-    chat_id = message.chat.id
-    pending_chat_actions.pop(chat_id, None)
-    username = message.from_user.username if message.from_user else None
-    user_to_link = strip_command(message.text or "").lower()
-
-    if user_to_link:
-        if not is_valid_user_id(user_to_link):
-            await bot.send_message(
-                chat_id,
-                "Имя профиля должно быть латиницей, например: <code>/link anna</code>.",
-                reply_markup=await build_quick_link_keyboard(include_home=True),
-            )
-            return
-        await save_binding(chat_id, user_to_link, username)
-        await bot.send_message(
-            chat_id,
-            f"✅ Профиль <b>{esc(user_to_link)}</b> привязан.",
-            reply_markup=main_menu_keyboard(),
-        )
-        schedule_catchup_sync()
     else:
         await send_link_menu(chat_id)
 
 
-@bot.message_handler(commands=["trips"])
+@bot.message_handler(commands=["trips"], chat_types=["private"])
 async def cmd_trips(message: types.Message) -> None:
     pending_chat_actions.pop(message.chat.id, None)
     await send_trips_info(message.chat.id)
@@ -1159,7 +1087,10 @@ async def cmd_trips(message: types.Message) -> None:
 async def send_trips_info(chat_id: int, edit_message_id: Optional[int] = None) -> None:
     pending_chat_actions.pop(chat_id, None)
     binding = await get_binding(chat_id)
-    user_id = binding["user_id"] if binding and is_valid_user_id(binding["user_id"]) else "anna"
+    if not binding:
+        await send_link_menu(chat_id, edit_message_id)
+        return
+    user_id = binding["user_id"]
 
     events = await fetch_upcoming_events_from_db(user_id)
 
@@ -1168,7 +1099,7 @@ async def send_trips_info(chat_id: int, edit_message_id: Optional[int] = None) -
             session = await get_http()
             async with session.get(
                 f"{BACKEND_URL}/api/me/trips/events",
-                headers={"X-Demo-User-Id": user_id},
+                headers={"X-Demo-User-Id": user_id, "X-Webhook-Secret": WEBHOOK_SECRET},
                 timeout=aiohttp.ClientTimeout(total=5),
             ) as resp:
                 if resp.status == 200:
@@ -1177,26 +1108,8 @@ async def send_trips_info(chat_id: int, edit_message_id: Optional[int] = None) -
             logger.debug("Backend offline for trips: %s", redact_secrets(e))
 
     if not events:
-        events = [
-            {
-                "title": "Отправление поезда до Барнаула",
-                "tripTitle": "Алтай",
-                "eventTimeUtc": (datetime.now(timezone.utc) + timedelta(hours=2)).isoformat(),
-                "description": "Поезд отправляется с Казанского вокзала. Вагон 06, места 12–14.",
-            },
-            {
-                "title": "Заселение в шале Мульта",
-                "tripTitle": "Алтай",
-                "eventTimeUtc": (datetime.now(timezone.utc) + timedelta(days=1, hours=4)).isoformat(),
-                "description": "Чек-ин с 14:00. Бронь №ALT-4921.",
-            },
-            {
-                "title": "Отправление парома по фьордам",
-                "tripTitle": "Норвегия",
-                "eventTimeUtc": (datetime.now(timezone.utc) + timedelta(days=5)).isoformat(),
-                "description": "Причал 3, посадка за 30 минут до отправления.",
-            },
-        ]
+        await send_or_edit_menu(chat_id, "У этого аккаунта пока нет предстоящих событий.", back_to_menu_keyboard(), edit_message_id)
+        return
 
     text = f"🗺 <b>Поездки ({esc(user_id)}):</b>\n\n"
     for ev in events:
@@ -1220,7 +1133,7 @@ async def send_trips_info(chat_id: int, edit_message_id: Optional[int] = None) -
     await send_or_edit_menu(chat_id, text.rstrip(), back_to_menu_keyboard(), edit_message_id=edit_message_id)
 
 
-@bot.message_handler(commands=["remind"])
+@bot.message_handler(commands=["remind"], chat_types=["private"])
 async def cmd_remind(message: types.Message) -> None:
     chat_id = message.chat.id
     pending_chat_actions.pop(chat_id, None)
@@ -1232,7 +1145,7 @@ async def cmd_remind(message: types.Message) -> None:
 
     title, remind_at = parse_create_reminder_input(payload)
     binding = await get_binding(chat_id)
-    user_id = binding["user_id"] if binding else "anna"
+    user_id = binding["user_id"] if binding else f"telegram-{chat_id}"
 
     rem_id = await insert_reminder(chat_id, user_id, title, remind_at)
     local_time = format_dt(remind_at + timedelta(hours=3))
@@ -1244,7 +1157,7 @@ async def cmd_remind(message: types.Message) -> None:
     )
 
 
-@bot.message_handler(commands=["reminders", "list"])
+@bot.message_handler(commands=["reminders", "list"], chat_types=["private"])
 async def cmd_reminders(message: types.Message) -> None:
     pending_chat_actions.pop(message.chat.id, None)
     await send_reminders_list(message.chat.id)
@@ -1305,7 +1218,7 @@ async def send_reminder_detail(chat_id: int, rem_id: int, edit_message_id: Optio
     )
 
 
-@bot.message_handler(func=lambda m: True)
+@bot.message_handler(func=lambda m: True, chat_types=["private"])
 async def handle_any_text(message: types.Message) -> None:
     chat_id = message.chat.id
     text = (message.text or "").strip()
@@ -1358,7 +1271,7 @@ async def handle_any_text(message: types.Message) -> None:
 
             title, remind_at = parse_create_reminder_input(text)
             binding = await get_binding(chat_id)
-            user_id = binding["user_id"] if binding else "anna"
+            user_id = binding["user_id"] if binding else f"telegram-{chat_id}"
             rem_id = await insert_reminder(chat_id, user_id, title, remind_at)
             pending_chat_actions.pop(chat_id, None)
 
@@ -1388,7 +1301,7 @@ async def handle_any_text(message: types.Message) -> None:
 
 @bot.callback_query_handler(func=lambda call: True)
 async def handle_callback(call: types.CallbackQuery) -> None:
-    if not call.message:
+    if not call.message or call.message.chat.type != "private":
         await bot.answer_callback_query(call.id)
         return
 
@@ -1413,25 +1326,6 @@ async def handle_callback(call: types.CallbackQuery) -> None:
             except ValueError:
                 pass
         await send_reminders_list(chat_id, edit_message_id=message_id)
-        return
-
-    if data.startswith("link:"):
-        pending_chat_actions.pop(chat_id, None)
-        user_id = data.split(":", 1)[1].strip().lower()
-        if not is_valid_user_id(user_id):
-            await bot.answer_callback_query(call.id, "Некорректный профиль")
-            return
-        username = call.from_user.username if call.from_user else None
-        await save_binding(chat_id, user_id, username)
-        await bot.answer_callback_query(call.id, f"Профиль {user_id} привязан!")
-        await safe_edit_message(
-            f"✅ Профиль <b>{esc(user_id)}</b> успешно привязан!\n"
-            f"Уведомления о ваших поездках будут приходить сюда.",
-            chat_id=chat_id,
-            message_id=message_id,
-            reply_markup=main_menu_keyboard(),
-        )
-        schedule_catchup_sync()
         return
 
     if data == "nav_trips":

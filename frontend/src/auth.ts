@@ -1,0 +1,47 @@
+export type User = { id: string; username: string; name: string; email: string; avatarBg?: string };
+
+async function request<T>(path: string, body?: object): Promise<T> {
+  const response = await fetch('/api/auth' + path, body === undefined ? {} : {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (!response.ok) {
+    const data = await response.json().catch(() => null);
+    throw Object.assign(new Error(data?.message || 'Сервер TravelSplit недоступен.'), { status: response.status });
+  }
+  if (response.status === 204) return undefined as T;
+  return response.json();
+}
+
+export async function getInitialUser() {
+  try { return await request<User>('/me'); }
+  catch (error) {
+    if ((error as { status?: number }).status === 401) return null;
+    throw error;
+  }
+}
+export const loginUser = (identifier: string, password: string) => request<User>('/login', { identifier, password });
+export const registerUser = (body: { name: string; username: string; email: string; password: string; avatarBg: string }) =>
+  request<User>('/register', body);
+export const logoutUser = () => request<void>('/logout', {});
+export const createTelegramLink = () => request<{ code: string }>('/telegram-link', {});
+
+export const AVATAR_PALETTE = [
+  { id: 'forest', name: 'Хвойный лес', color: '#3b6555' },
+  { id: 'ocean', name: 'Океан', color: '#3d6b7b' },
+  { id: 'slate', name: 'Скалистый', color: '#4a6572' },
+  { id: 'terracotta', name: 'Глина', color: '#8c5a47' },
+  { id: 'berry', name: 'Вереск', color: '#7c5866' },
+  { id: 'amber', name: 'Закат', color: '#8f6a36' },
+];
+
+export function computeInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return '??';
+  if (parts.length === 1) {
+    const single = parts[0];
+    return (single.slice(0, 2) || single[0]).toUpperCase();
+  }
+  return (parts[0][0] + parts[1][0]).toUpperCase();
+}

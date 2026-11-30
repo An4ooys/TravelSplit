@@ -202,3 +202,5 @@ button:disabled { opacity: .55; cursor: wait; }
 .trip-reminders { margin-top: 30px; }
 .trip-reminders .workspace-form { max-width: 440px; }
 .trip-reminders li { margin-block: 8px; }
+
+.sign-in-button { padding: 8px 10px; border: 1px solid var(--line); background: var(--paper); white-space: nowrap; }

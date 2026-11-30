@@ -1,5 +1,6 @@
 package com.travelsplit.notifications.controller;
 
+import com.travelsplit.auth.NotificationIdentity;
 import com.travelsplit.notifications.dto.NotificationResponse;
 import com.travelsplit.notifications.dto.NotificationSettingDto;
 import com.travelsplit.notifications.dto.NotificationSettingUpdateRequest;
@@ -26,18 +27,12 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 @RestController
-@CrossOrigin(
-    origins = {"http://127.0.0.1:5173", "http://localhost:5173"},
-    allowedHeaders = {"Content-Type", "X-Demo-User-Id"},
-    methods = {RequestMethod.GET, RequestMethod.POST, RequestMethod.PUT, RequestMethod.PATCH, RequestMethod.DELETE, RequestMethod.OPTIONS}
-)
 public class NotificationController {
 
     private final NotificationService notificationService;
@@ -45,16 +40,19 @@ public class NotificationController {
     private final NotificationStreamService streamService;
     private final NotificationScheduler notificationScheduler;
     private final String webhookSecret;
+    private final NotificationIdentity identity;
 
     public NotificationController(NotificationService notificationService,
                                   TripEventService tripEventService,
                                   NotificationStreamService streamService,
                                   NotificationScheduler notificationScheduler,
+                                  NotificationIdentity identity,
                                   @Value("${notifications.webhook.secret:}") String webhookSecret) {
         this.notificationService = notificationService;
         this.tripEventService = tripEventService;
         this.streamService = streamService;
         this.notificationScheduler = notificationScheduler;
+        this.identity = identity;
         this.webhookSecret = webhookSecret != null ? webhookSecret.trim() : "";
     }
 
@@ -67,8 +65,7 @@ public class NotificationController {
     }
 
     private String resolveUserId(String headerUserId) {
-        String resolved = resolveIdentifier(headerUserId, "anna");
-        return resolved != null ? resolved : "anna";
+        return identity.resolve(headerUserId);
     }
 
     private boolean isWebhookAuthorized(String secretHeader) {
@@ -123,9 +120,9 @@ public class NotificationController {
         if (request == null) {
             return ResponseEntity.badRequest().build();
         }
-        String userId = resolveUserId(request.getUserId());
+        String userId = resolveIdentifier(request.getUserId(), null);
         String tripId = resolveIdentifier(request.getTripId(), "altai");
-        if (tripId == null) {
+        if (tripId == null || userId == null) {
             return ResponseEntity.badRequest().build();
         }
         NotificationType type = request.getType() != null ? request.getType() : NotificationType.ITINERARY_EVENT;
@@ -241,15 +238,7 @@ public class NotificationController {
             default -> request.getTripTitle() == null || request.getTripTitle().isBlank()
                 ? "Поездка" : truncate(request.getTripTitle().trim(), 150);
         };
-        List<String> participants = switch (safeTripId) {
-            case "norway" -> Arrays.asList("anna", "ivan", "maria");
-            case "switzerland" -> Arrays.asList("anna", "dmitry");
-            case "altai" -> Arrays.asList("anna", "maria", "dmitry");
-            default -> Collections.singletonList(userId);
-        };
-        if (!participants.contains(userId)) {
-            participants = Collections.singletonList(userId);
-        }
+        List<String> participants = Collections.singletonList(userId);
 
         String eventId = (targetType.equals("ITINERARY") ? "itin-" : "booking-")
             + UUID.randomUUID().toString().substring(0, 8);

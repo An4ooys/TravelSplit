@@ -1,6 +1,7 @@
 package com.travelsplit.notifications;
 
 import com.travelsplit.notifications.controller.NotificationController;
+import com.travelsplit.auth.NotificationIdentity;
 import com.travelsplit.notifications.dto.NotificationResponse;
 import com.travelsplit.notifications.dto.NotificationSettingDto;
 import com.travelsplit.notifications.dto.WebhookNotificationRequest;
@@ -11,6 +12,7 @@ import com.travelsplit.trips.model.TripEvent;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.HttpStatus;
 
 import java.time.Instant;
@@ -19,8 +21,10 @@ import java.time.ZoneId;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.when;
 
-@SpringBootTest
+@SpringBootTest(properties = "notifications.webhook.secret=test-webhook-only")
 public class NotificationServiceTest {
 
     @Autowired
@@ -28,6 +32,8 @@ public class NotificationServiceTest {
 
     @Autowired
     private NotificationController notificationController;
+    @MockBean
+    private NotificationIdentity identity;
 
     @Test
     void testCreateAndDeduplicateNotification() {
@@ -106,6 +112,7 @@ public class NotificationServiceTest {
 
     @Test
     void testWebhookMarkAllReadAndSseSubscription() {
+        when(identity.resolve(anyString())).thenAnswer(invocation -> invocation.getArgument(0));
         String userId = "webhook-user";
         assertNotNull(notificationController.streamNotifications(userId, null));
 
@@ -117,13 +124,14 @@ public class NotificationServiceTest {
         req.setMessage("Тестовое сообщение");
         req.setDeduplicationKey("wh-dedup-1");
 
-        var firstResp = notificationController.receiveNotificationWebhook(null, req);
+        assertEquals(HttpStatus.UNAUTHORIZED, notificationController.receiveNotificationWebhook(null, req).getStatusCode());
+        var firstResp = notificationController.receiveNotificationWebhook("test-webhook-only", req);
         assertEquals(HttpStatus.CREATED, firstResp.getStatusCode());
         assertNotNull(firstResp.getBody());
         assertEquals("Событие по вебхуку", firstResp.getBody().getTitle());
         assertEquals(1, notificationService.getUnreadCount(userId));
 
-        var dupResp = notificationController.receiveNotificationWebhook(null, req);
+        var dupResp = notificationController.receiveNotificationWebhook("test-webhook-only", req);
         assertEquals(HttpStatus.CONFLICT, dupResp.getStatusCode());
 
         // Нормализация регистра userId и обрезка слишком длинных полей
@@ -132,7 +140,7 @@ public class NotificationServiceTest {
         longReq.setTitle("A".repeat(300));
         longReq.setMessage("B".repeat(1200));
         longReq.setDeduplicationKey("wh-dedup-2");
-        var secondResp = notificationController.receiveNotificationWebhook(null, longReq);
+        var secondResp = notificationController.receiveNotificationWebhook("test-webhook-only", longReq);
         assertEquals(HttpStatus.CREATED, secondResp.getStatusCode());
         assertNotNull(secondResp.getBody());
         assertEquals(255, secondResp.getBody().getTitle().length());
@@ -147,10 +155,8 @@ public class NotificationServiceTest {
         badUserReq.setUserId("evil\r\nInjected: header");
         badUserReq.setTitle("Safe check");
         badUserReq.setDeduplicationKey("wh-dedup-safe-1");
-        var safeResp = notificationController.receiveNotificationWebhook(null, badUserReq);
-        assertEquals(HttpStatus.CREATED, safeResp.getStatusCode());
-        assertNotNull(safeResp.getBody());
-        assertEquals("anna", safeResp.getBody().getUserId());
+        var safeResp = notificationController.receiveNotificationWebhook("test-webhook-only", badUserReq);
+        assertEquals(HttpStatus.BAD_REQUEST, safeResp.getStatusCode());
 
         // Проверка границ leadTimeMinutes [1, 43200]
         var clamped = notificationService.updateSettingsForTrip(

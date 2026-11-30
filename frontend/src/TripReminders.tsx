@@ -27,7 +27,7 @@ export default function TripReminders({ trip, username }: { trip: Journey; usern
         tripTitle: trip.place,
         type: 'ITINERARY_EVENT',
         offsetMinutes: Number(data.get('minutes')),
-        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        timeZone: trip.timeZone || Intl.DateTimeFormat().resolvedOptions().timeZone,
       }, username);
       setEvents(previous => [...previous, created]);
       setMessage('Событие добавлено.');
