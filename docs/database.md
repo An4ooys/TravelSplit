@@ -20,6 +20,8 @@ erDiagram
     users ||--o{ expense_splits : "доля"
     bookings ||--o{ booking_attachments : "файлы"
     media ||--o{ booking_attachments : "прикреплен к"
+    notifications ||--o{ telegram_reminders : "напоминание"
+    notifications ||--o{ telegram_delivered_notifications : "доставка в чат"
 
     users {
         uuid id PK
@@ -134,6 +136,59 @@ erDiagram
         uuid booking_id PK,FK
         uuid media_id PK,FK
     }
+
+    notifications {
+        bigint id PK
+        varchar user_id
+        varchar trip_id
+        varchar notification_type
+        varchar target_type
+        varchar target_id
+        varchar title
+        varchar message
+        timestamptz scheduled_for
+        timestamptz delivered_at
+        boolean is_read
+        int repeat_count
+        varchar deduplication_key UK
+    }
+
+    notification_settings {
+        bigint id PK
+        varchar user_id
+        varchar trip_id
+        varchar event_type
+        int lead_time_minutes
+        boolean is_enabled
+    }
+
+    telegram_chat_bindings {
+        bigint id PK
+        bigint chat_id UK
+        varchar user_id
+        varchar telegram_username
+        timestamptz created_at
+    }
+
+    telegram_reminders {
+        bigint id PK
+        bigint chat_id
+        varchar user_id
+        varchar title
+        varchar description
+        timestamptz remind_at
+        varchar status
+        bigint notification_id
+        int snooze_count
+        timestamptz created_at
+        timestamptz updated_at
+    }
+
+    telegram_delivered_notifications {
+        bigint notification_id PK
+        bigint chat_id PK
+        timestamptz delivered_at
+    }
 ```
 
 ## Описание таблиц
@@ -170,6 +225,18 @@ erDiagram
 - `total_paid_minor`: сумма всех расходов, оплаченных участником;
 - `total_share_minor`: сумма долей участника во всех расходах;
 - `balance_minor`: чистый баланс (`total_paid_minor - total_share_minor`).
+
+### 11. `notifications`
+Уведомления пользователей по событиям поездок. Уникальный `deduplication_key` предотвращает дубли. При вставке новой записи триггер `trg_notifications_after_insert` вызывает `pg_notify('new_notification', ...)` для мгновенной доставки в Telegram-бот.
+
+### 12. `notification_settings`
+Пользовательские настройки времени упреждения (`lead_time_minutes`) и включения/отключения типов уведомлений по конкретной поездке.
+
+### 13. `telegram_chat_bindings`
+Привязки Telegram `chat_id` к логину пользователя (`user_id`).
+
+### 14. `telegram_reminders` и `telegram_delivered_notifications`
+Персональные напоминания пользователей в Telegram (включая snooze) и журнал идемпотентной доставки записей из `notifications` в конкретный Telegram-чат.
 
 ## Локальный запуск через Docker Compose
 
@@ -216,4 +283,6 @@ docker compose down -v
 
 ## Расположение миграций
 
-- DDL-схема: `backend/database/schema.sql` и `backend/src/main/resources/db/migration/V1__init_schema.sql`
+- DDL-схема: `backend/database/schema.sql`
+- Базовая миграция: `backend/src/main/resources/db/migration/V1__init_schema.sql`
+- Уведомления и Telegram-бот: `backend/src/main/resources/db/migration/V2__notifications_and_telegram.sql`

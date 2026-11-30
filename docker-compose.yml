@@ -7,10 +7,9 @@ services:
       POSTGRES_USER: travelsplit
       POSTGRES_PASSWORD: travelsplit
     ports:
-      - "5432:5432"
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./backend/database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
     restart: unless-stopped
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U travelsplit -d travelsplit"]
