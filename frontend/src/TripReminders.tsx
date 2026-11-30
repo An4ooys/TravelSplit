@@ -2,7 +2,13 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { createTripEvent, fetchTripEvents, type TripEvent } from './api/notifications';
 import type { Journey } from './workspace';
 
-export default function TripReminders({ trip, username }: { trip: Journey; username: string }) {
+type Props = {
+  trip: Pick<Journey, 'id' | 'place' | 'timeZone'>;
+  username: string;
+  targetId?: string;
+};
+
+export default function TripReminders({ trip, username, targetId }: Props) {
   const [events, setEvents] = useState<TripEvent[]>([]);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
@@ -38,7 +44,9 @@ export default function TripReminders({ trip, username }: { trip: Journey; usern
   }
   return <section className="trip-reminders">
     <h3>События и напоминания</h3>
-    <ul>{events.map(event => <li key={event.id} tabIndex={-1} data-target-id={event.targetId}>{event.title} · {new Date(event.eventTimeUtc).toLocaleString('ru-RU')}</li>)}</ul>
+    <ul>{events.map(event => <li key={event.id} tabIndex={-1} data-target-id={event.targetId} ref={element => {
+      if (element && targetId === event.targetId && document.activeElement !== element) element.focus();
+    }}>{event.title} · {new Date(event.eventTimeUtc).toLocaleString('ru-RU')}</li>)}</ul>
     <form className="workspace-form" onSubmit={add}>
       <label>Событие<input name="title" required maxLength={255} /></label>
       <label>Через сколько минут<input name="minutes" type="number" min="1" max="43200" defaultValue="15" required /></label>

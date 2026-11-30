@@ -7,6 +7,7 @@ interface Props {
   onClose: () => void;
   tripId: string;
   currentUserId: string;
+  inline?: boolean;
 }
 
 const INTERVAL_OPTIONS: Record<NotificationType, { label: string; minutes: number }[]> = {
@@ -45,7 +46,8 @@ export const NotificationSettingsModal: React.FC<Props> = ({
   isOpen,
   onClose,
   tripId,
-  currentUserId
+  currentUserId,
+  inline = false,
 }) => {
   const [settings, setSettings] = useState<NotificationSetting[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
@@ -68,7 +70,7 @@ export const NotificationSettingsModal: React.FC<Props> = ({
         onCloseRef.current();
       }
     };
-    window.addEventListener('keydown', handleEscape);
+    if (!inline) window.addEventListener('keydown', handleEscape);
     return () => {
       loadSeqRef.current++;
       window.removeEventListener('keydown', handleEscape);
@@ -77,7 +79,7 @@ export const NotificationSettingsModal: React.FC<Props> = ({
         closeTimerRef.current = null;
       }
     };
-  }, [isOpen, tripId, currentUserId]);
+  }, [isOpen, tripId, currentUserId, inline]);
 
   const loadSettings = async () => {
     const seq = ++loadSeqRef.current;
@@ -140,9 +142,8 @@ export const NotificationSettingsModal: React.FC<Props> = ({
 
   if (!isOpen) return null;
 
-  return (
-    <div className="modal-overlay" onClick={onClose}>
-      <div className="modal-card" onClick={e => e.stopPropagation()}>
+  const card = (
+      <div className={inline ? 'modal-card inline-notification-settings' : 'modal-card'} onClick={e => e.stopPropagation()}>
         <div className="modal-header">
           <div>
             <h2 className="modal-title">Настройки напоминаний</h2>
@@ -234,8 +235,8 @@ export const NotificationSettingsModal: React.FC<Props> = ({
           </button>
         </div>
       </div>
-    </div>
   );
+  return inline ? card : <div className="modal-overlay" onClick={onClose}>{card}</div>;
 };
 
 export default NotificationSettingsModal;

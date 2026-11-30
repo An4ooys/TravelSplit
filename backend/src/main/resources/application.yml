@@ -12,6 +12,8 @@ server:
 spring:
   config:
     import: optional:file:.env[.properties]
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:}
   application:
     name: travelsplit-backend
   datasource:
@@ -41,3 +43,6 @@ notifications:
 
 travelsplit:
   demo-mode: ${TRAVELSPLIT_DEMO_MODE:false}
+  test-account:
+    enabled: ${TRAVELSPLIT_TEST_ACCOUNT_ENABLED:false}
+    password: "${TRAVELSPLIT_TEST_ACCOUNT_PASSWORD:}"

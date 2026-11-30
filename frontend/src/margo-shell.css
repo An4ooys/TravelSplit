@@ -1,0 +1,281 @@
+html[data-margo-sidebar] body {
+  font-family: var(--margo-body-font, Manrope, Arial, sans-serif);
+}
+
+html[data-margo-sidebar] body::before {
+  opacity: calc(var(--scene-opacity) * var(--margo-background-strength, 1));
+}
+
+html[data-margo-backdrop="plain"] body::before,
+html[data-margo-backdrop="plain"] body::after {
+  display: none;
+}
+
+html[data-margo-backdrop="contours"] body::before {
+  opacity: var(--margo-background-strength, 1);
+  background: repeating-radial-gradient(ellipse at 89% 25%, transparent 0 24px,
+      color-mix(in srgb, var(--ink) 9%, transparent) 25px 26px, transparent 27px 42px),
+    repeating-radial-gradient(ellipse at 0% 90%, transparent 0 29px,
+      color-mix(in srgb, var(--accent) 18%, transparent) 30px 31px, transparent 32px 50px);
+  background-size: 78% 68%, 72% 64%;
+  background-position: top right, bottom left;
+  background-repeat: no-repeat;
+  mask-image: linear-gradient(150deg, #000 30%, transparent 87%);
+}
+
+html[data-margo-backdrop="contours"] body::after {
+  display: none;
+}
+
+html[data-margo-custom-palette="on"] body::after {
+  background: var(--margo-scene-wash);
+}
+
+html[data-margo-custom-palette="on"] :is(.header, #margo-mobile-drawer) {
+  --ink: var(--margo-nav-ink);
+  --muted: var(--margo-nav-muted);
+  --line: var(--margo-nav-line);
+}
+
+html[data-margo-custom-palette="on"] :is(dialog:not(#margo-mobile-drawer), .stat, .tile, .album-card, .booking-card, .trip-card, .notification-dropdown) {
+  --ink: var(--margo-surface-ink);
+  --muted: var(--margo-surface-muted);
+  --line: var(--margo-surface-line);
+}
+
+html[data-margo-custom-palette="on"] .header nav button:is(:hover, .active) {
+  color: var(--margo-surface-ink);
+}
+
+html[data-margo-heading="on"] :is(.page h1, .page h2, .page .serif, #modal-body h2) {
+  font-family: var(--margo-heading-font);
+}
+
+html[data-margo-sidebar] .header::after,
+html[data-margo-sidebar] #main .page {
+  animation: none;
+}
+
+html[data-margo-sidebar] .header::after {
+  content: none;
+}
+
+.margo-header-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex: 0 0 auto;
+  min-width: 0;
+}
+
+.margo-header-top .brand {
+  margin: 0;
+}
+
+.margo-toggle-slot {
+  flex: 0 0 auto;
+}
+
+.margo-panel-toggle,
+.margo-close-button {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: transparent;
+  color: var(--ink);
+}
+
+.margo-close-button {
+  font-size: 24px;
+  font-weight: 400;
+  line-height: 1;
+}
+
+.margo-panel-toggle svg,
+.margo-atmosphere-trigger svg {
+  width: 21px;
+  height: 21px;
+  flex: 0 0 auto;
+}
+
+.margo-panel-toggle:hover, .margo-close-button:hover {
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
+}
+
+#margo-appearance-slot {
+  margin-top: 16px;
+}
+
+.margo-atmosphere-trigger {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+  text-align: left;
+  font-size: 14px;
+}
+
+.margo-atmosphere-trigger:hover {
+  background: color-mix(in srgb, var(--ink) 11%, transparent);
+}
+
+html[data-margo-sidebar] :is(.margo-panel-toggle, .margo-close-button, .margo-atmosphere-trigger, .header nav button):focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+@media (min-width: 1001px) {
+  html[data-margo-sidebar] .header { transition: width .24s cubic-bezier(.2,.75,.25,1); }
+  html[data-margo-sidebar] #main { transition: margin-left .24s cubic-bezier(.2,.75,.25,1); }
+  .margo-header-top { margin-bottom: 28px; }
+  html[data-margo-sidebar] .header nav { min-height: 0; overflow-y: auto; scrollbar-width: thin; padding: 5px; }
+  html[data-margo-sidebar="compact"] { --sidebar: 76px; }
+  html[data-margo-sidebar="compact"] .header { padding-inline: 9px; }
+  html[data-margo-sidebar="compact"] .margo-header-top { flex-direction: column; align-items: center; gap: 10px; margin-bottom: 12px; }
+  html[data-margo-sidebar="compact"] .margo-header-top .brand { font-size: 0; }
+  html[data-margo-sidebar="compact"] .margo-header-top .brand span { display: none; }
+  html[data-margo-sidebar="compact"] .margo-header-top .brand b { font-size: 25px; margin: 0; }
+  html[data-margo-sidebar="compact"] .margo-panel-toggle svg { transform: rotate(180deg); }
+  html[data-margo-sidebar="compact"] .header nav { gap: 5px; }
+  html[data-margo-sidebar="compact"] .header nav::before { content: none; }
+  html[data-margo-sidebar="compact"] :is(.header nav button, .margo-atmosphere-trigger) {
+    justify-content: center; position: relative; min-height: 43px; padding: 7px;
+  }
+  html[data-margo-sidebar="compact"] :is(.header nav button, .margo-atmosphere-trigger) > span {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
+  html[data-margo-sidebar="compact"] #margo-appearance-slot { margin-top: 10px; }
+  html[data-margo-sidebar="compact"] .header-actions {
+    display: grid; justify-items: center; justify-content: center; gap: 6px; padding-top: 12px;
+  }
+  html[data-margo-sidebar="compact"] #margo-account-controls { order: 0; width: auto; justify-content: center; }
+  html[data-margo-sidebar="compact"] #margo-account-controls:has(.margo-sign-in) { display: none; }
+  html[data-margo-sidebar="compact"] .language span { display: none; }
+  html[data-margo-sidebar="compact"] .theme span { width: 19px; height: 19px; font-size: 14px; }
+}
+
+@media (min-width: 1001px) and (max-width: 1200px) {
+  .margo-panel-toggle { width: 35px; height: 35px; }
+  .margo-header-top { gap: 5px; }
+}
+
+@media (max-width: 1000px) {
+  .margo-header-top { gap: 12px; }
+  .margo-panel-toggle { width: 35px; height: 35px; }
+  #margo-appearance-slot { display: none; }
+}
+
+@media (max-width: 430px) {
+  .margo-header-top { gap: 7px; }
+  .margo-header-top .brand { font-size: clamp(15px, 5vw, 23px); }
+  .margo-header-top .brand b { display: none; }
+  .margo-panel-toggle { width: 32px; height: 32px; }
+}
+
+#margo-mobile-drawer {
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: min(360px, calc(100vw - 36px));
+  height: 100dvh;
+  max-height: none;
+  max-width: none;
+  margin: 0 0 0 auto;
+  padding: 0;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 24px 0 0 24px;
+  background: var(--glass);
+  backdrop-filter: blur(24px);
+  color: var(--ink);
+}
+
+#margo-mobile-drawer[open] {
+  animation: margo-drawer-in .22s cubic-bezier(.2,.75,.25,1) both;
+}
+
+#margo-mobile-drawer::backdrop {
+  background: #06181080;
+}
+
+@keyframes margo-drawer-in {
+  from { opacity: 0; transform: translateX(16px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+.margo-drawer-content {
+  min-height: 100%;
+  padding: max(22px, env(safe-area-inset-top)) 21px max(22px, env(safe-area-inset-bottom));
+}
+
+html:has(#margo-mobile-drawer[open], #margo-atmosphere[open]) {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
+
+.margo-drawer-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+
+#margo-mobile-drawer .margo-drawer-title h2 { margin: 0; font-size: 1.5rem; }
+#margo-mobile-drawer .margo-drawer-heading { margin-bottom: 15px; }
+#margo-mobile-drawer .mobile-nav {
+  position: static;
+  display: grid;
+  grid-template-columns: 1fr;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  gap: 6px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  transform: none;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+#margo-mobile-drawer .mobile-nav button {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  min-height: 47px;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  font-size: 15px;
+  text-align: left;
+}
+
+#margo-mobile-drawer .mobile-nav button[aria-current="page"] {
+  color: var(--margo-surface-ink, var(--ink));
+  background: var(--panel);
+}
+
+html[data-motion="off"] :is(.header, #main, #margo-mobile-drawer) {
+  animation: none;
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-margo-sidebar] :is(.header, #main, #margo-mobile-drawer) {
+    animation: none;
+    transition: none;
+  }
+}

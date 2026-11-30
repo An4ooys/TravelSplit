@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { computeInitials, createTelegramLink, type User } from './auth';
 import Dialog from './Dialog';
 
-type Props = { user: User; tripsCount: number; onClose: () => void; onLogout: () => Promise<void> };
+type Props = { user: User; tripsCount?: number; onClose: () => void; onLogout: () => Promise<void> };
 
 export default function ProfileMenu({ user, tripsCount, onClose, onLogout }: Props) {
   const [code, setCode] = useState('');
@@ -23,7 +23,7 @@ export default function ProfileMenu({ user, tripsCount, onClose, onLogout }: Pro
       <span className="profile-menu-avatar" style={{ background: user.avatarBg }}>{computeInitials(user.name)}</span>
       <div className="profile-menu-meta"><strong>{user.name}</strong><span>@{user.username}</span><span>{user.email}</span></div>
     </div>
-    <p className="workspace-note">Поездок в этом браузере: {tripsCount}</p>
+    {tripsCount !== undefined && <p className="workspace-note">Поездок в этом браузере: {tripsCount}</p>}
     <div className="workspace-actions">
       <button className="button button-wine" disabled={busy} onClick={() => void perform(async () => setCode((await createTelegramLink()).code))}>Привязать Telegram</button>
       <button className="button button-outline" disabled={busy} onClick={() => void perform(onLogout)}>Выйти</button>

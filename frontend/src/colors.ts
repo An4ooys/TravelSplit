@@ -35,20 +35,20 @@ function luminance(hex: string) {
   return linear[0] * .2126 + linear[1] * .7152 + linear[2] * .0722;
 }
 
-function contrast(first: string, second: string) {
+export function contrast(first: string, second: string) {
   const a = luminance(first);
   const b = luminance(second);
   return (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
 }
 
-function readableOn(background: string) {
+export function readableOn(background: string) {
   const dark = contrast(background, '#182820');
   const light = contrast(background, '#fff9ef');
   if (Math.max(dark, light) >= 4.5) return dark > light ? '#182820' : '#fff9ef';
   return contrast(background, '#000000') > contrast(background, '#ffffff') ? '#000000' : '#ffffff';
 }
 
-function mix(first: string, second: string, ratio: number) {
+export function mix(first: string, second: string, ratio: number) {
   const other = channels(second);
   return `#${channels(first).map((value, index) => Math.round(value * (1 - ratio) + other[index] * ratio).toString(16).padStart(2, '0')).join('')}`;
 }

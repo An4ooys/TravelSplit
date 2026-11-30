@@ -1,7 +1,9 @@
 import { useEffect, useId, useState } from 'react';
 import { isHexColor } from './colors';
 
-export default function ColorPicker({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
+export default function ColorPicker({ label, value, onChange, en = false }: {
+  label: string; value: string; onChange: (value: string) => void; en?: boolean;
+}) {
   const [draft, setDraft] = useState(value);
   useEffect(() => { setDraft(value); }, [value]);
   const invalid = !isHexColor(draft);
@@ -16,6 +18,6 @@ export default function ColorPicker({ label, value, onChange }: { label: string;
         if (isHexColor(next)) onChange(next.toLowerCase());
       }} />
     </div>
-    {invalid && <small id={`${id}-error`} className="color-error">Введите цвет в формате #AABBCC</small>}
+    {invalid && <small id={`${id}-error`} className="color-error">{en ? 'Use the #AABBCC color format' : 'Введите цвет в формате #AABBCC'}</small>}
   </div>;
 }

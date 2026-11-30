@@ -19,6 +19,34 @@ const src = path.resolve(__dirname, '../src');
 const domain = load(path.join(src, 'workspace.ts'));
 let passed = 0;
 function check(name, test) { test(); passed++; console.log('PASS ' + name); }
+check('Margo preserves separate themes and restores the native style after preview', () => {
+  const storage = new Map();
+  const settings = load(path.join(src, 'margoAppearance.ts'), {
+    globals: { localStorage: { getItem: key => storage.get(key), setItem: (key, value) => storage.set(key, value) } },
+  });
+  const { contrast } = load(path.join(src, 'colors.ts'));
+  const styles = new Map();
+  const root = { dataset: {}, style: {
+    setProperty: (name, value) => styles.set(name, value),
+    removeProperty: name => styles.delete(name),
+  } };
+  const draft = {
+    ...settings.defaults,
+    palettes: { light: settings.presets[1].light, dark: { ...settings.presets[2].dark, text: '#251d18' } },
+  };
+  settings.applyMargoAppearance(root, draft, 'dark');
+  assert.equal(styles.get('--bg'), '#251d18');
+  assert.ok(contrast(styles.get('--ink'), styles.get('--bg')) >= 4.5);
+  settings.applyMargoAppearance(root, settings.defaults, 'light');
+  assert.equal(root.dataset.theme, 'light');
+  assert.equal(styles.has('--bg'), false);
+  assert.equal(settings.saveMargoAppearance(draft), true);
+  const saved = settings.loadMargoAppearance();
+  assert.equal(saved.palettes.light.background, settings.presets[1].light.background);
+  assert.equal(saved.palettes.dark.navigation, settings.presets[2].dark.navigation);
+  settings.saveCompactSidebar(true);
+  assert.equal(settings.loadCompactSidebar(), true);
+});
 check('editorial journeys and participant bookings/places use one dataset', () => {
   const state = domain.createWorkspace();
   for (const id of ['altai', 'norway', 'switzerland', 'italy', 'japan']) assert.ok(state.trips.some(trip => trip.id === id));

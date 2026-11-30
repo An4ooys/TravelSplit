@@ -2,6 +2,7 @@ package com.travelsplit.auth;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -36,8 +37,8 @@ public class AccountController {
     }
 
     @GetMapping("/me")
-    AccountService.Profile me(HttpServletRequest request) {
-        return requireProfile(request);
+    ResponseEntity<AccountService.Profile> me(HttpServletRequest request) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(requireProfile(request));
     }
 
     @PostMapping("/logout")

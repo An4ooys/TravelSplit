@@ -1,0 +1,151 @@
+@font-face {
+  font-family: 'TravelSplit Display';
+  src: url('../travelsplit/dist/assets/font-2.ttf') format('truetype');
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+}
+
+body:has(.auth-gateway) {
+  margin: 0;
+  background: #101b17;
+  color-scheme: dark;
+}
+
+.auth-gateway {
+  --ink: #f7f4ea;
+  --muted: #becac1;
+  --line: #a4bcb050;
+  --card: #2c3d32;
+  --accent: #dce8b1;
+  --accent-text: #152218;
+  min-height: 100svh;
+  padding-bottom: clamp(40px, 8vw, 108px);
+  background: #101b17;
+  color: var(--ink);
+  font: 15px/1.5 system-ui, sans-serif;
+}
+
+.auth-gateway *, .auth-gateway *::before, .auth-gateway *::after { box-sizing: border-box }
+.auth-gateway :is(input, button) { font-family: inherit }
+
+.auth-landscape {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  min-height: clamp(325px, 63svh, 740px);
+  align-items: center;
+  justify-items: center;
+  padding: 28px 12px 80px;
+  overflow: clip;
+}
+
+.auth-landscape-image {
+  position: absolute;
+  z-index: -2;
+  inset: -22% 0 0;
+  background: #26362c url('../travelsplit/dist/assets/forest-canopy.jpg') center 57% / cover no-repeat;
+}
+
+.auth-landscape::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(180deg, #10201742 0%, #0d171494 55%, #101b17 100%);
+}
+
+.auth-landscape-title {
+  text-align: center;
+  text-shadow: 0 3px 30px #101c17ab;
+}
+
+.auth-landscape h1 {
+  margin: 0;
+  font-family: 'TravelSplit Display', Georgia, serif;
+  font-size: clamp(60px, 14.2vw, 220px);
+  font-weight: 500;
+  letter-spacing: -.055em;
+  line-height: .87;
+}
+
+.auth-landscape p {
+  margin: clamp(15px, 2.4vw, 25px) 0 0;
+  color: #f3f3e8;
+  font-size: clamp(13px, 1.55vw, 19px);
+}
+
+.auth-scroll-link {
+  position: absolute;
+  inset: auto 0 57px;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  margin-inline: auto;
+  padding: 0;
+  border: 1px solid #e7ead287;
+  border-radius: 50%;
+  background: #131e19ab;
+  color: var(--ink);
+  font-size: 20px;
+  cursor: pointer;
+  transition: transform .25s ease, background-color .25s ease;
+}
+
+.auth-scroll-link:hover { transform: translateY(4px); background: #1c2d24 }
+
+.auth-panel {
+  position: relative;
+  width: min(520px, calc(100% - 32px));
+  margin: -30px auto 0;
+  scroll-margin-top: 24px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: #17261e;
+  box-shadow: 0 24px 74px #060e0b6b;
+}
+
+.auth-gateway .auth-inner { padding: clamp(22px, 6vw, 38px) }
+.auth-gateway .auth-header h2 { margin: 0; font-size: clamp(25px, 4vw, 32px) }
+.auth-gateway .auth-tab-btn { cursor: pointer }
+.auth-gateway .form-input { min-height: 46px; background: #101d17; font-size: 16px }
+.auth-gateway .form-input:is([autocomplete="current-password"], [autocomplete="new-password"]) { padding-inline-end: 88px }
+.auth-gateway .form-input:focus { background: #101d17 }
+.auth-gateway .auth-error { color: #ffaeae }
+.auth-gateway .auth-submit-btn { color: var(--accent-text); background: var(--accent); cursor: pointer }
+.auth-gateway .auth-submit-btn:disabled { cursor: wait }
+.auth-gateway :is(a, button, input):focus-visible { outline: 2px solid var(--accent); outline-offset: 3px }
+
+@keyframes auth-landscape-scroll {
+  from { transform: translateY(0) }
+  to { transform: translateY(125px) }
+}
+
+@keyframes auth-title-scroll {
+  from { opacity: 1; transform: translateY(0) }
+  to { opacity: 0; transform: translateY(-24px) }
+}
+
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .auth-landscape-image, .auth-landscape-title {
+      animation-duration: auto;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: scroll(root block);
+      animation-range: 0px 260px;
+    }
+    .auth-landscape-image { animation-name: auth-landscape-scroll }
+    .auth-landscape-title { animation-name: auth-title-scroll }
+  }
+}
+
+@media (max-width: 600px) {
+  .auth-landscape { min-height: clamp(300px, 48svh, 500px); padding-bottom: 62px }
+  .auth-scroll-link { bottom: 45px }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-gateway *, .auth-gateway *::before, .auth-gateway *::after { animation: none; transition: none }
+}

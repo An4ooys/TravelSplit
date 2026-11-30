@@ -53,7 +53,7 @@ export default function JournalTrip({ trip, onBack, notificationTarget, onTarget
   }
 
   return <div className="trip-journal">
-    <a href="/" className="back-link" onClick={onBack}>← Все путешествия</a>
+    <a href="/journal" className="back-link" onClick={onBack}>← Все путешествия</a>
     <section className="trip-cover">
       <div className="trip-cover-copy"><p className="eyebrow">ВАША СЛЕДУЮЩАЯ ИСТОРИЯ</p><h1>{trip.place}<em>.</em></h1><p>{trip.destination}</p><div className="trip-seal" aria-hidden="true">✳</div></div>
       <div className="trip-color-square" aria-hidden="true" />

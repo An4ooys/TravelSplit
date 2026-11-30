@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import {
   AVATAR_PALETTE,
   computeInitials,
@@ -8,14 +8,11 @@ import {
 } from './auth';
 
 type Props = {
-  initialTab?: 'login' | 'register';
-  onClose: () => void;
-  onSuccess: (user: User) => void;
+  onSuccess: (user: User) => Promise<void>;
 };
 
-export default function AuthModal({ initialTab = 'login', onClose, onSuccess }: Props) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const [tab, setTab] = useState<'login' | 'register'>(initialTab);
+export default function AuthForm({ onSuccess }: Props) {
+  const [tab, setTab] = useState<'login' | 'register'>('login');
 
   // Login form state
   const [loginId, setLoginId] = useState('');
@@ -34,16 +31,6 @@ export default function AuthModal({ initialTab = 'login', onClose, onSuccess }: 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    const element = dialog.current;
-    const previous = document.activeElement as HTMLElement | null;
-    element?.showModal();
-    return () => {
-      element?.close();
-      previous?.focus();
-    };
-  }, []);
-
   function handleTabChange(nextTab: 'login' | 'register') {
     setTab(nextTab);
     setError(null);
@@ -56,8 +43,7 @@ export default function AuthModal({ initialTab = 'login', onClose, onSuccess }: 
     setError(null);
     try {
       const user = await loginUser(loginId, loginPassword);
-      onSuccess(user);
-      onClose();
+      await onSuccess(user);
     } catch (err: unknown) {
       if (err instanceof Error) {
         setError(err.message);
@@ -82,8 +68,7 @@ export default function AuthModal({ initialTab = 'login', onClose, onSuccess }: 
         password: regPassword,
         avatarBg: regColor,
       });
-      onSuccess(user);
-      onClose();
+      await onSuccess(user);
     } catch (err: unknown) {
       if (err instanceof Error) {
         setError(err.message);
@@ -98,45 +83,31 @@ export default function AuthModal({ initialTab = 'login', onClose, onSuccess }: 
   const previewInitials = computeInitials(regName || 'П');
 
   return (
-    <dialog
-      ref={dialog}
-      className="appearance auth-dialog"
-      aria-labelledby="auth-modal-title"
-      onCancel={onClose}
-      onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
-    >
+    <section className="auth-panel" id="sign-in" aria-labelledby="auth-title" tabIndex={-1}>
       <div className="auth-inner">
         <div className="auth-header">
           <div>
-            <p className="eyebrow">TRAVELSPLIT ID</p>
-            <h2 id="auth-modal-title">
+            <h2 id="auth-title">
               {tab === 'login' ? 'Вход в аккаунт' : 'Регистрация'}
             </h2>
           </div>
-          <button
-            className="icon-button"
-            onClick={onClose}
-            aria-label="Закрыть окно авторизации"
-          >
-            ×
-          </button>
         </div>
 
         {/* Tab Switcher */}
-        <div className="auth-tabs" role="tablist">
+        <div className="auth-tabs" role="group" aria-label="Режим авторизации">
           <button
-            role="tab"
-            aria-selected={tab === 'login'}
+            type="button"
+            disabled={busy}
+            aria-pressed={tab === 'login'}
             className={`auth-tab-btn ${tab === 'login' ? 'active' : ''}`}
             onClick={() => handleTabChange('login')}
           >
             Вход
           </button>
           <button
-            role="tab"
-            aria-selected={tab === 'register'}
+            type="button"
+            disabled={busy}
+            aria-pressed={tab === 'register'}
             className={`auth-tab-btn ${tab === 'register' ? 'active' : ''}`}
             onClick={() => handleTabChange('register')}
           >
@@ -147,7 +118,6 @@ export default function AuthModal({ initialTab = 'login', onClose, onSuccess }: 
         {/* Error alert */}
         {error && (
           <div className="auth-error" role="alert">
-            <span aria-hidden="true">⚠️</span>
             <span>{error}</span>
           </div>
         )}
@@ -155,15 +125,14 @@ export default function AuthModal({ initialTab = 'login', onClose, onSuccess }: 
         {/* Login Tab Content */}
         {tab === 'login' ? (
           <div>
-            <form className="auth-form" onSubmit={handleLoginSubmit}>
+            <form className="auth-form" onSubmit={handleLoginSubmit} aria-busy={busy}>
               <div className="form-group">
-                <label htmlFor="login-username">Имя пользователя или Email</label>
+                <label htmlFor="login-username">Имя пользователя или email</label>
                 <div className="input-wrap">
                   <input
                     id="login-username"
                     className="form-input"
                     type="text"
-                    placeholder="anna или anna@travelsplit.ru"
                     value={loginId}
                     onChange={(e) => setLoginId(e.target.value)}
                     autoComplete="username"
@@ -195,7 +164,7 @@ export default function AuthModal({ initialTab = 'login', onClose, onSuccess }: 
               </div>
 
               <button type="submit" className="auth-submit-btn" disabled={busy}>
-                <span>Войти в TravelSplit</span>
+                <span>{busy ? 'Входим…' : 'Войти в TravelSplit'}</span>
                 <span aria-hidden="true">→</span>
               </button>
             </form>
@@ -203,7 +172,7 @@ export default function AuthModal({ initialTab = 'login', onClose, onSuccess }: 
           </div>
         ) : (
           /* Register Tab Content */
-          <form className="auth-form" onSubmit={handleRegisterSubmit}>
+          <form className="auth-form" onSubmit={handleRegisterSubmit} aria-busy={busy}>
             {/* Avatar preview with custom initials & color selection */}
             <div className="form-group">
               <label>Ваш аватар и цвет</label>
@@ -301,12 +270,12 @@ export default function AuthModal({ initialTab = 'login', onClose, onSuccess }: 
             </div>
 
             <button type="submit" className="auth-submit-btn" disabled={busy}>
-              <span>Создать аккаунт путешественника</span>
+              <span>{busy ? 'Создаём аккаунт…' : 'Создать аккаунт'}</span>
               <span aria-hidden="true">→</span>
             </button>
           </form>
         )}
       </div>
-    </dialog>
+    </section>
   );
 }

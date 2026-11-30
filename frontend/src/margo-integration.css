@@ -1,0 +1,150 @@
+html[data-theme] {
+  --card-solid: var(--surface);
+  --card: var(--panel);
+  --accent-strong: var(--accent);
+}
+
+#margo-account-controls,
+.margo-profile-links,
+#margo-integration .workspace-actions {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+}
+
+#margo-account-controls:empty {
+  display: none;
+}
+
+.margo-sign-in {
+  white-space: nowrap;
+}
+
+.margo-profile-links {
+  flex-wrap: wrap;
+  margin-block: 1rem;
+}
+
+.margo-profile-links a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+
+#margo-account-controls .notification-dropdown {
+  z-index: 40;
+}
+
+#margo-integration .workspace-dialog,
+#margo-integration .auth-dialog {
+  background: var(--surface);
+  color: var(--ink);
+}
+
+#margo-integration .dialog-heading,
+#margo-integration .profile-menu-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+#margo-integration .profile-menu-head {
+  justify-content: flex-start;
+}
+
+#margo-integration .workspace-actions,
+#margo-integration .workspace-note {
+  margin-top: 1rem;
+}
+
+#margo-integration .workspace-actions button,
+.margo-reminder-form form button {
+  padding: .65rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: .875rem;
+  font-weight: 700;
+}
+
+#margo-integration .button-wine,
+.margo-reminder-form form button {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+#margo-integration .form-error,
+.margo-reminder-form [role='status'] {
+  margin-top: 1rem;
+  color: var(--muted);
+}
+
+.margo-reminder-form,
+.margo-reminder-form .workspace-form {
+  display: grid;
+  gap: .9rem;
+}
+
+.margo-reminder-form > button,
+.margo-reminder-form form button {
+  justify-self: start;
+}
+
+.margo-reminder-form label {
+  display: grid;
+  gap: .375rem;
+}
+
+.margo-reminder-form h3 {
+  margin-block: 1rem;
+}
+
+.margo-reminder-form ul:not(:empty) {
+  display: grid;
+  gap: .625rem;
+  margin: 0 0 1rem;
+  padding-left: 1.2rem;
+}
+
+.margo-reminder-form .inline-notification-settings {
+  width: 100%;
+  max-height: none;
+}
+
+@media (min-width: 1001px) {
+  .header-actions {
+    flex-wrap: wrap;
+  }
+  #margo-account-controls {
+    order: 1;
+    width: 100%;
+  }
+  #margo-account-controls .margo-sign-in {
+    width: 100%;
+  }
+  #margo-account-controls .notification-dropdown {
+    top: auto;
+    bottom: calc(100% + 12px);
+    right: auto;
+    left: 0;
+  }
+}
+
+@media (max-width: 560px) {
+  #margo-account-controls .notification-dropdown {
+    right: -42px;
+    width: min(340px, calc(100vw - 32px));
+  }
+  .margo-sign-in {
+    padding-inline: .55rem;
+  }
+}
+
+@media (max-width: 420px) {
+  #margo-account-controls .margo-sign-in {
+    display: none;
+  }
+  #margo-account-controls:has(.margo-sign-in) {
+    display: none;
+  }
+}

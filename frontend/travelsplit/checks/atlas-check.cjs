@@ -10,7 +10,8 @@ vm.createContext(context);for(const f of ['store.js','atlas.js','collaboration.j
 const run=code=>vm.runInContext(code,context);
 function event(type,target){const e={target,preventDefault(){},stopImmediatePropagation(){this.stopped=true}};for(const l of [...listeners.filter(l=>l.type===type&&l.capture),...listeners.filter(l=>l.type===type&&!l.capture&&!l.key)]){l.fn(e);if(e.stopped)break}return e}
 function click(dataset){event('click',{dataset,closest(selector){return selector.split(',').some(part=>{if(part==='button')return true;const match=part.match(/\[data-([^\]]+)\]/);if(!match)return false;const key=match[1].replace(/-([a-z])/g,(_,c)=>c.toUpperCase());return this.dataset[key]!==undefined})?this:null}})}
-assert(elements.get('#main').innerHTML.includes('Весь мир.'));
+assert(elements.get('#main').innerHTML.includes('Ваши поездки'));
+assert(elements.get('#main').innerHTML.includes('journey-card'));
 for(const lang of ['ru','en']){run(`lang='${lang}';view='atlas';atlasMode='routes';render()`);assert(elements.get('#main').innerHTML.includes('route-explorer'));assert(run('atlasMap!==null'));assert.strictEqual(run('atlasMarkers.length'),4);assert.strictEqual(run('routeDistance()').length>0,true)}
 run("lang='ru';render()");click({atlasStop:'2'});assert.strictEqual(run('atlasSelected'),2);assert(run('atlasMarkers[2].popup').includes('Выше облаков'));
 click({routeControl:'favorite'});assert(run("data.atlasFavorites.includes('skye')"));assert(JSON.parse(memory.get('travelsplit-v1')).atlasFavorites.includes('skye'));

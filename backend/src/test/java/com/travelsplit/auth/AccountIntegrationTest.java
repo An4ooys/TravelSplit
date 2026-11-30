@@ -12,11 +12,33 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@SpringBootTest
+@SpringBootTest(properties = {
+    "travelsplit.test-account.enabled=true",
+    "travelsplit.test-account.password=123"
+})
 @AutoConfigureMockMvc
 class AccountIntegrationTest {
     @Autowired MockMvc mvc;
     @Autowired JdbcTemplate jdbc;
+
+    @Test
+    void testAccountUsesTheSamePasswordAndSessionChecks() throws Exception {
+        mvc.perform(post("/api/auth/login").contentType("application/json").content("""
+            {"identifier":"admin","password":"incorrect"}
+            """)).andExpect(status().isUnauthorized());
+        var result = mvc.perform(post("/api/auth/login").contentType("application/json").content("""
+            {"identifier":"admin","password":"123"}
+            """)).andExpect(status().isOk()).andExpect(jsonPath("$.username").value("admin")).andReturn();
+        var session = (MockHttpSession) result.getRequest().getSession(false);
+        mvc.perform(get("/api/auth/me").session(session))
+            .andExpect(status().isOk()).andExpect(header().string("Cache-Control", "no-store"))
+            .andExpect(jsonPath("$.username").value("admin"));
+        mvc.perform(post("/api/auth/logout").session(session)).andExpect(status().isNoContent());
+        mvc.perform(get("/api/auth/me")).andExpect(status().isUnauthorized());
+        String hash = jdbc.queryForObject("SELECT password_hash FROM users WHERE username = 'admin'", String.class);
+        assertNotNull(hash);
+        assertTrue(hash.startsWith("$2"));
+    }
 
     @Test
     void registeredSessionOwnsNotificationIdentityAndCanIssueLinkCode() throws Exception {

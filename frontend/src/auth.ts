@@ -1,10 +1,20 @@
 export type User = { id: string; username: string; name: string; email: string; avatarBg?: string };
 
-async function request<T>(path: string, body?: object): Promise<T> {
-  const response = await fetch('/api/auth' + path, body === undefined ? {} : {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
+const sampleTripIds = ['altai', 'norway', 'switzerland', 'italy', 'japan'];
+export const getSampleTrips = (user: User) => user.username === 'admin' ? sampleTripIds : [];
+
+async function request<T>(path: string, body?: object, signal?: AbortSignal): Promise<T> {
+  const response = await fetch('/api/auth' + path, {
+    cache: 'no-store',
+    signal,
+    ...(body === undefined ? {} : {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    }),
+  }).catch(error => {
+    if (signal?.aborted) throw error;
+    throw new Error('Сервер TravelSplit недоступен.');
   });
   if (!response.ok) {
     const data = await response.json().catch(() => null);
@@ -14,8 +24,8 @@ async function request<T>(path: string, body?: object): Promise<T> {
   return response.json();
 }
 
-export async function getInitialUser() {
-  try { return await request<User>('/me'); }
+export async function getInitialUser(signal?: AbortSignal) {
+  try { return await request<User>('/me', undefined, signal); }
   catch (error) {
     if ((error as { status?: number }).status === 401) return null;
     throw error;

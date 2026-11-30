@@ -1,6 +1,7 @@
 package com.travelsplit.auth;
 
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -25,12 +26,14 @@ public class AccountService {
     static final Set<String> DEMO_NAMES = Set.of("anna", "ivan", "maria", "dmitry");
     private static final String PROFILE_FIELDS = "id, username, display_name, email, avatar_color";
     private final JdbcTemplate jdbc;
+    private final boolean testAccountEnabled;
     private final BCryptPasswordEncoder passwords = new BCryptPasswordEncoder(12);
     private final SecureRandom random = new SecureRandom();
     private final String missingUserHash = passwords.encode(UUID.randomUUID().toString());
 
-    public AccountService(JdbcTemplate jdbc) {
+    public AccountService(JdbcTemplate jdbc, @Value("${travelsplit.test-account.enabled:false}") boolean testAccountEnabled) {
         this.jdbc = jdbc;
+        this.testAccountEnabled = testAccountEnabled;
     }
 
     public record Profile(UUID id, String username, String name, String email, String avatarBg) {}
@@ -50,7 +53,7 @@ public class AccountService {
             || password == null || password.length() < 8 || password.getBytes(StandardCharsets.UTF_8).length > 72) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Проверьте имя, username, email и пароль (от 8 символов).");
         }
-        if (DEMO_NAMES.contains(username)) {
+        if (DEMO_NAMES.contains(username) || TestAccount.USERNAME.equals(username)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Это имя выделено для демо-профиля.");
         }
         if (avatar == null || !avatar.matches("#[0-9a-fA-F]{6}")) avatar = "#3b6555";
@@ -73,8 +76,22 @@ public class AccountService {
             (row, number) -> new StoredAccount(new Profile(row.getObject("id", UUID.class), row.getString("username"), row.getString("display_name"),
                 row.getString("email"), row.getString("avatar_color")), row.getString("password_hash")), key, key);
         StoredAccount account = matches.isEmpty() ? null : matches.get(0);
-        if (!passwords.matches(password, account == null ? missingUserHash : account.hash()) || account == null) throw invalidCredentials();
+        if (!passwords.matches(password, account == null ? missingUserHash : account.hash()) || account == null
+            || (TestAccount.ID.equals(account.profile().id()) && !testAccountEnabled)) throw invalidCredentials();
         return account.profile();
+    }
+
+    @Transactional
+    public void provisionTestAccount(String password) {
+        var hashes = jdbc.queryForList("SELECT password_hash FROM users WHERE id = ? AND username = ?", String.class,
+            TestAccount.ID, TestAccount.USERNAME);
+        if (hashes.isEmpty()) {
+            jdbc.update("INSERT INTO users (id, username, display_name, email, password_hash, avatar_color) VALUES (?, ?, ?, ?, ?, ?)",
+                TestAccount.ID, TestAccount.USERNAME, "Админ", "admin@travelsplit.test", passwords.encode(password), "#3b6555");
+        } else if (!passwords.matches(password, hashes.get(0))) {
+            jdbc.update("UPDATE users SET password_hash = ? WHERE id = ? AND username = ?",
+                passwords.encode(password), TestAccount.ID, TestAccount.USERNAME);
+        }
     }
 
     @Transactional
