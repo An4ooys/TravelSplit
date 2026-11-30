@@ -194,3 +194,11 @@ button:disabled { opacity: .55; cursor: wait; }
 @media (prefers-reduced-motion: reduce) {
   .album-solid-cover>span { transition: none; }
 }
+
+.atelier { --card: var(--surface); --card-solid: var(--paper); --accent: var(--wine); --accent-strong: var(--wine); }
+.atelier .notification-bell-container { z-index: 25; }
+.atelier .masthead:has(.notification-dropdown) { z-index: 25; }
+.integration-toast { position: fixed; z-index: 35; bottom: 20px; right: 20px; max-width: calc(100% - 40px); padding: 14px 20px; background: var(--paper); border: 1px solid var(--line); }
+.trip-reminders { margin-top: 30px; }
+.trip-reminders .workspace-form { max-width: 440px; }
+.trip-reminders li { margin-block: 8px; }

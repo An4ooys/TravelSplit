@@ -9,6 +9,7 @@ import PhotoAlbums from './PhotoAlbums';
 import { colorVariables, loadColors, palettes, type ThemeColors } from './colors';
 import { DecorativeBackground, MountainDivider, loadBackground } from './BackgroundArtwork';
 import useMountainNavigation from './useMountainNavigation';
+import NotificationBell from './components/NotificationBell';
 
 export default function App() {
   const workspace = useWorkspace();
@@ -16,6 +17,8 @@ export default function App() {
   const trips = workspace.trips.filter(trip => canView(workspace, trip.id)).map(trip => ({ ...trip, members: tripMembers(workspace, trip.id) }));
   const [profile, setProfile] = useState(false);
   const [creating, setCreating] = useState(false);
+  const [notificationTarget, setNotificationTarget] = useState<{ tripId: string; targetType: string; targetId: string } | null>(null);
+  const [toast, setToast] = useState('');
   const inviteCount = workspace.invitations.filter(item => item.inviteeUserId === user.id && item.status === 'PENDING').length;
   const [featured, setFeatured] = useState(0);
   const [dark, setDark] = useState(() => localStorage.getItem('travelsplit-editorial-theme') === 'dark');
@@ -40,6 +43,11 @@ export default function App() {
   const heading = useRef<HTMLElement>(null);
   const trip = trips.find(item => item.id === tripId);
   const nextTrip = trips[featured % Math.max(trips.length, 1)];
+  useEffect(() => {
+    if (!toast) return;
+    const timer = window.setTimeout(() => setToast(''), 4500);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
 
   useEffect(() => {
     localStorage.setItem('travelsplit-editorial-theme', dark ? 'dark' : 'light');
@@ -92,6 +100,15 @@ export default function App() {
           <button onClick={() => setSettings(true)}>Атмосфера <span aria-hidden="true">↗</span></button>
         </nav>
         <div className="masthead-actions">
+          <NotificationBell key={user.id} currentUserId={user.username} onToast={setToast}
+            onNavigateToSection={(targetType, targetId, id) => {
+              if (!id || !trips.some(item => item.id === id)) {
+                setToast('Поездка из уведомления недоступна этому профилю.');
+                return;
+              }
+              setNotificationTarget({ tripId: id, targetType, targetId });
+              navigate(id);
+            }} />
           <button className="day-switch" aria-label={dark ? 'Включить светлую тему' : 'Включить тёмную тему'} aria-pressed={dark} onClick={() => setDark(!dark)}>
             <span className="switch-sun" aria-hidden="true">☀</span><span className="switch-moon" aria-hidden="true">☾</span><span className="switch-knob" />
           </button>
@@ -101,7 +118,7 @@ export default function App() {
 
       <main id="content" ref={heading} tabIndex={-1} key={tripId || 'home'} className="page-enter" aria-busy={transitioning}>
         {getPersistenceWarning() && <p className="workspace-warning" role="status">{getPersistenceWarning()}</p>}
-        {tripId === 'atlas' ? <div className="standalone-workspace"><Atlas key={user.id} /></div> : tripId === 'albums' ? <div className="standalone-workspace"><PhotoAlbums key={user.id} /></div> : trip ? <JournalTrip trip={trip} onBack={event => follow(event, null)} /> : tripId ? <div className="workspace-empty unavailable-trip"><h1>Здесь начинается<br /><em>новая история.</em></h1><p>Эта поездка не найдена или недоступна выбранному демо-профилю. Проверьте входящие приглашения в меню профиля.</p><a className="button button-wine" href="/" onClick={event => follow(event, null)}>Все путешествия</a></div> : <>
+        {tripId === 'atlas' ? <div className="standalone-workspace"><Atlas key={user.id} /></div> : tripId === 'albums' ? <div className="standalone-workspace"><PhotoAlbums key={user.id} /></div> : trip ? <JournalTrip trip={trip} notificationTarget={notificationTarget?.tripId === trip.id ? notificationTarget : null} onTargetHandled={() => setNotificationTarget(null)} onBack={event => follow(event, null)} /> : tripId ? <div className="workspace-empty unavailable-trip"><h1>Здесь начинается<br /><em>новая история.</em></h1><p>Эта поездка не найдена или недоступна выбранному демо-профилю. Проверьте входящие приглашения в меню профиля.</p><a className="button button-wine" href="/" onClick={event => follow(event, null)}>Все путешествия</a></div> : <>
           <section className="cover">
             <div className="cover-copy">
               <p className="eyebrow">ВАШ ЛИЧНЫЙ АТЛАС ПУТЕШЕСТВИЙ</p>
@@ -135,6 +152,7 @@ export default function App() {
       <footer className="footer"><a href="/" className="footer-brand" onClick={event => follow(event, null)}>TravelSplit</a><p>Путешествовать. Вместе.</p><span>Сделано для ваших историй</span></footer>
       <div className={`mountain-transition ${transitioning ? 'is-crossing' : ''}`} aria-hidden="true"><svg viewBox="0 0 1000 700" preserveAspectRatio="none"><path d="M0 140L110 80L185 117L310 0L405 100L520 35L610 120L735 10L820 110L930 55L1000 135V700H0Z" /></svg></div>
       {profile && <DemoProfile onClose={() => setProfile(false)} />}
+      {toast && <p className="integration-toast" role="status">{toast}</p>}
       {creating && <CreateJourney onClose={() => setCreating(false)} onCreated={id => { setCreating(false); navigate(id); }} />}
       {settings && <Appearance decoration={decoration} onDecoration={setDecoration} colors={colors[colorMode]} dark={dark} onColors={changeColors} onPalette={id => {
         const preset = palettes.find(item => item.id === id)!;

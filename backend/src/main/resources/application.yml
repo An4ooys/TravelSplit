@@ -3,6 +3,8 @@ server:
   port: ${SERVER_PORT:8080}
 
 spring:
+  config:
+    import: optional:file:.env[.properties]
   application:
     name: travelsplit-backend
   datasource:
@@ -20,5 +22,12 @@ spring:
         format_sql: true
   flyway:
     enabled: true
-    baseline-on-migrate: true
+    baseline-on-migrate: ${FLYWAY_BASELINE_ON_MIGRATE:false}
     locations: classpath:db/migration
+
+notifications:
+  scheduler:
+    fixed-rate-ms: 30000
+  webhook:
+    bot-url: ${BOT_WEBHOOK_URL:}
+    secret: ${WEBHOOK_SECRET:}
