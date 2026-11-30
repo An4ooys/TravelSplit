@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { trips } from './trips';
 
 function tripFromLocation() {
-  return trips.find(trip => window.location.pathname.replace(/\/$/, '') === `/trips/${trip.id}`)?.id || null;
+  const path = window.location.pathname.replace(/\/$/, '');
+  if (path === '/atlas') return 'atlas';
+  if (path === '/albums') return 'albums';
+  const match = path.match(/^\/trips\/([^/]+)$/);
+  try { return match ? decodeURIComponent(match[1]) : null; } catch { return null; }
 }
 
 type Destination = { id: string | null; push: boolean };
@@ -15,7 +18,7 @@ export default function useMountainNavigation(motion: boolean) {
   const timers = useRef<number[]>([]);
 
   const commit = useCallback((destination: Destination) => {
-    const path = destination.id ? `/trips/${destination.id}` : '/';
+    const path = destination.id === 'atlas' || destination.id === 'albums' ? `/${destination.id}` : destination.id ? `/trips/${encodeURIComponent(destination.id)}` : '/';
     if (destination.push && location.pathname !== path) window.history.pushState(null, '', path);
     setTripId(destination.id);
     window.scrollTo({ top: 0, behavior: 'instant' });
