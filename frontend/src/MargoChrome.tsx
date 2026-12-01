@@ -7,6 +7,7 @@ import './margo-shell.css';
 
 export type ChromeSlots = {
   toggle: HTMLElement;
+  mobileToggle: HTMLElement;
   appearance: HTMLElement;
   drawer: HTMLDialogElement;
   drawerHeading: HTMLElement;
@@ -112,7 +113,7 @@ export default function MargoChrome({ slots, mode, en, setMode, getMotion, setMo
     {createPortal(<button type="button" className="margo-panel-toggle" onClick={toggle} title={toggleLabel} aria-label={toggleLabel}
       aria-expanded={desktop ? !compact : drawerOpen} aria-controls={desktop ? 'desktop-nav' : 'margo-mobile-drawer'}>
       <PanelIcon desktop={desktop} />
-    </button>, slots.toggle)}
+    </button>, desktop ? slots.toggle : slots.mobileToggle)}
     {createPortal(<AtmosphereButton en={en} onClick={openAppearance} />, slots.appearance)}
     {createPortal(<>
       <div className="margo-drawer-title">

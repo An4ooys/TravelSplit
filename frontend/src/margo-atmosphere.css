@@ -133,9 +133,11 @@
   height: 52px;
   border: 1px solid var(--line);
   border-radius: 7px;
-  background: var(--bg);
+  background: var(--bg) right center / auto 100% no-repeat;
 }
 
+.margo-background-color { align-items: end; margin: 0 0 14px; }
+.margo-background-color .ghost { justify-self: start; }
 .margo-background-sample[data-pattern="forest"] { background: url('/assets/forest-canopy.jpg') 70% 53% / cover; }
 .margo-background-sample[data-pattern="contours"] {
   background-image: repeating-radial-gradient(ellipse at 97% 90%, transparent 0 8px,
@@ -155,7 +157,7 @@
   min-height: 162px;
   overflow: hidden;
   color: var(--preview-ink);
-  background: var(--preview-bg);
+  background: var(--preview-artwork, none) right center / auto 100% no-repeat var(--preview-bg);
   border: 1px solid var(--line);
   border-radius: 15px;
 }

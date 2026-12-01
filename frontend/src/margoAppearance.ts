@@ -5,11 +5,30 @@ export const paletteFields = ['background', 'surface', 'navigation', 'accent', '
 export type PaletteField = typeof paletteFields[number];
 export type Palette = Record<PaletteField, string>;
 export type FontChoice = 'default' | 'system' | 'serif';
-type Background = 'forest' | 'contours' | 'plain';
+export const backgroundOptions = [
+  { id: 'plain', ru: 'Без окружения', en: 'No artwork' },
+  { id: 'forest', ru: 'Лес', en: 'Forest' },
+  { id: 'contours', ru: 'Линии рельефа', en: 'Contour lines' },
+  { id: 'lily', ru: 'Лилии', en: 'Lilies', file: 'lily.webp' },
+  { id: 'blossom', ru: 'Розовый цвет', en: 'Pink blossoms', file: 'blossom.webp' },
+  { id: 'dew', ru: 'Утренняя роса', en: 'Morning dew', file: 'dew.webp' },
+  { id: 'maple', ru: 'Ветка клёна', en: 'Maple branch', file: 'maple.webp' },
+  { id: 'moss', ru: 'Мох и цветы', en: 'Moss and flowers', file: 'moss.webp' },
+  { id: 'mushroom', ru: 'Лесные грибы', en: 'Woodland mushrooms', file: 'mushroom.webp' },
+  { id: 'quartz', ru: 'Кварц', en: 'Quartz', file: 'quartz.webp' },
+  { id: 'alpine', ru: 'Горные цветы', en: 'Alpine flowers', file: 'alpine.webp' },
+] as const;
+type Background = typeof backgroundOptions[number]['id'];
+
+export function backgroundArtwork(id: Background) {
+  const option = backgroundOptions.find(item => item.id === id);
+  return option && 'file' in option ? `url("/environments/${option.file}")` : undefined;
+}
 
 export type MargoAppearance = {
   palettes: Record<ColorMode, Palette | null>;
   background: Background;
+  backgroundColors: Record<ColorMode, string | null>;
   intensity: number;
   bodyFont: FontChoice;
   headingFont: FontChoice;
@@ -18,7 +37,7 @@ export type MargoAppearance = {
 const key = 'travelsplit-margo-appearance-v1';
 const sidebarKey = 'travelsplit-margo-sidebar';
 export const defaults: MargoAppearance = {
-  palettes: { light: null, dark: null }, background: 'forest', intensity: 100,
+  palettes: { light: null, dark: null }, background: 'forest', backgroundColors: { light: null, dark: null }, intensity: 100,
   bodyFont: 'default', headingFont: 'default',
 };
 
@@ -54,7 +73,11 @@ export function loadMargoAppearance(): MargoAppearance {
     if (!value || typeof value !== 'object') return defaults;
     return {
       palettes: { light: validPalette(value.palettes?.light), dark: validPalette(value.palettes?.dark) },
-      background: ['forest', 'contours', 'plain'].includes(value.background) ? value.background : defaults.background,
+      background: backgroundOptions.some(item => item.id === value.background) ? value.background : defaults.background,
+      backgroundColors: {
+        light: isHexColor(value.backgroundColors?.light) ? value.backgroundColors.light : null,
+        dark: isHexColor(value.backgroundColors?.dark) ? value.backgroundColors.dark : null,
+      },
       intensity: Number.isFinite(value.intensity) ? Math.max(0, Math.min(100, value.intensity)) : defaults.intensity,
       bodyFont: Object.hasOwn(fonts, value.bodyFont) ? value.bodyFont : defaults.bodyFont,
       headingFont: Object.hasOwn(fonts, value.headingFont) ? value.headingFont : defaults.headingFont,
@@ -111,9 +134,14 @@ function colorTokens(colors: Palette) {
 const colorProperties = Object.keys(colorTokens(presets[0].light));
 
 export function applyMargoAppearance(root: HTMLElement, settings: MargoAppearance, mode: ColorMode) {
-  const palette = settings.palettes[mode];
+  const background = settings.backgroundColors?.[mode];
+  const colors = settings.palettes[mode];
+  const palette = background ? { ...(colors || presets[0][mode]), background } : colors;
   root.dataset.theme = mode;
-  root.dataset.margoBackdrop = settings.background;
+  const artwork = backgroundArtwork(settings.background);
+  root.dataset.margoBackdrop = artwork ? 'artwork' : settings.background;
+  if (artwork) root.style.setProperty('--margo-artwork', artwork);
+  else root.style.removeProperty('--margo-artwork');
   root.dataset.margoCustomPalette = palette ? 'on' : 'off';
   root.dataset.margoHeading = settings.headingFont === 'default' ? 'off' : 'on';
   for (const property of colorProperties) root.style.removeProperty(property);

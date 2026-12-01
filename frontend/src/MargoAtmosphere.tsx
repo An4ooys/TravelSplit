@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import ColorPicker from './ColorPicker';
 import { contrast } from './colors';
-import { defaults, legibleText, paletteFields, presets, type ColorMode, type FontChoice, type MargoAppearance } from './margoAppearance';
+import { backgroundArtwork, backgroundOptions, defaults, legibleText, paletteFields, presets, type ColorMode, type FontChoice, type MargoAppearance } from './margoAppearance';
 import './margo-atmosphere.css';
 
 const tabs = [
@@ -13,11 +13,6 @@ const fieldNames = {
   background: ['Фон страницы', 'Page background'], surface: ['Карточки', 'Cards'],
   navigation: ['Панель', 'Sidebar'], accent: ['Акцент', 'Accent'], text: ['Текст', 'Text'],
 };
-const backgrounds = [
-  { id: 'forest', ru: 'Лес', en: 'Forest' },
-  { id: 'contours', ru: 'Линии рельефа', en: 'Contour lines' },
-  { id: 'plain', ru: 'Однотонный', en: 'Solid color' },
-] as const;
 const fontChoices = [
   { id: 'default', ru: 'Исходный', en: 'Original' },
   { id: 'system', ru: 'Системный', en: 'System' },
@@ -42,8 +37,9 @@ export default function MargoAtmosphere({ initial, initialMode, initialMotion, e
   const [error, setError] = useState('');
   const dialog = useRef<HTMLDialogElement>(null);
   const tabButtons = useRef<(HTMLButtonElement | null)[]>([]);
-  const palette = draft.palettes[mode] || presets[0][mode];
-  const lowContrast = Boolean(draft.palettes[mode] && [palette.background, palette.surface, palette.navigation]
+  const colors = draft.palettes[mode] || presets[0][mode];
+  const palette = { ...colors, background: draft.backgroundColors[mode] || colors.background };
+  const lowContrast = Boolean((draft.palettes[mode] || draft.backgroundColors[mode]) && [palette.background, palette.surface, palette.navigation]
     .some(background => contrast(palette.text, background) < 4.5));
   const tr = (ru: string, english: string) => en ? english : ru;
   const textFont = draft.bodyFont;
@@ -83,6 +79,7 @@ export default function MargoAtmosphere({ initial, initialMode, initialMotion, e
     '--preview-bg': palette.background, '--preview-surface': palette.surface, '--preview-panel': palette.navigation,
     '--preview-ink': legibleText(palette.text, palette.surface),
     '--preview-accent': palette.accent, '--preview-action': legibleText(palette.text, palette.accent),
+    '--preview-artwork': backgroundArtwork(draft.background),
   } as CSSProperties;
 
   return <dialog id="margo-atmosphere" ref={dialog} aria-labelledby="margo-atmosphere-title"
@@ -123,7 +120,7 @@ export default function MargoAtmosphere({ initial, initialMode, initialMotion, e
               </button>)}
             </div>
             <div className="margo-color-grid" key={mode}>
-              {paletteFields.map(field => <ColorPicker key={field} label={fieldNames[field][en ? 1 : 0]} value={palette[field]}
+              {paletteFields.filter(field => field !== 'background').map(field => <ColorPicker key={field} label={fieldNames[field][en ? 1 : 0]} value={colors[field]}
                 en={en} onChange={value => setDraft(previous => ({
                   ...previous,
                   palettes: { ...previous.palettes, [mode]: { ...(previous.palettes[mode] || presets[0][mode]), [field]: value } },
@@ -132,10 +129,18 @@ export default function MargoAtmosphere({ initial, initialMode, initialMotion, e
             {lowContrast && <p className="margo-atmosphere-note" role="status">{tr('На некоторых поверхностях используется более контрастный цвет текста.', 'Some surfaces use a higher-contrast text color.')}</p>}
           </>}
           {tab === 'background' && <>
+            <div className="margo-color-grid margo-background-color">
+              <ColorPicker label={fieldNames.background[en ? 1 : 0]} value={palette.background} onChange={value =>
+                setDraft(previous => ({ ...previous, backgroundColors: { ...previous.backgroundColors, [mode]: value } }))} />
+              {draft.backgroundColors[mode] && <button className="ghost" type="button" onClick={() =>
+                setDraft(previous => ({ ...previous, backgroundColors: { ...previous.backgroundColors, [mode]: null } }))
+              }>{tr('Цвет из палитры', 'Use palette color')}</button>}
+            </div>
             <div className="margo-background-grid" role="group" aria-label={tr('Рисунок фона', 'Background artwork')}>
-              {backgrounds.map(item => <button key={item.id} type="button" aria-pressed={draft.background === item.id}
+              {backgroundOptions.map(item => <button key={item.id} type="button" aria-pressed={draft.background === item.id}
                 onClick={() => setDraft(previous => ({ ...previous, background: item.id }))}>
-                <span className="margo-background-sample" data-pattern={item.id} aria-hidden="true" />{item[en ? 'en' : 'ru']}
+                <span className="margo-background-sample" data-pattern={item.id} aria-hidden="true"
+                  style={{ backgroundImage: backgroundArtwork(item.id) }} />{item[en ? 'en' : 'ru']}
               </button>)}
             </div>
             {draft.background !== 'plain' && <label className="margo-range">

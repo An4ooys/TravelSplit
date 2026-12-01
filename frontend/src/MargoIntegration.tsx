@@ -7,7 +7,7 @@ import NotificationSettingsModal from './components/NotificationSettingsModal';
 import TripReminders from './TripReminders';
 import MargoChrome, { type ChromeSlots } from './MargoChrome';
 import type { ColorMode } from './margoAppearance';
-import { getSampleTrips, logoutUser, type User } from './auth';
+import { getSampleTrips, logoutToLanding, type User } from './auth';
 import './notifications.css';
 import './auth.css';
 import './margo-integration.css';
@@ -52,6 +52,7 @@ function AccountControls({ host, controls, chrome, account }: {
   host: MargoInterface; controls: HTMLElement; chrome: ChromeSlots; account: User;
 }) {
   const [showAccount, setShowAccount] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   const [, refresh] = useState(0);
 
   useEffect(() => {
@@ -71,6 +72,17 @@ function AccountControls({ host, controls, chrome, account }: {
   const reminderSlot = document.querySelector<HTMLElement>('#modal[open] [data-margo-reminders]');
   const trip = reminderSlot?.dataset.tripId && host.getTrip(reminderSlot.dataset.tripId);
   const buttonText = en ? 'Manage account' : 'Управление аккаунтом';
+  const logoutLabel = en ? 'Sign out' : 'Выйти';
+
+  async function signOut() {
+    if (leaving) return;
+    setLeaving(true);
+    try { await logoutToLanding(); }
+    catch {
+      setLeaving(false);
+      host.toast(en ? 'Could not sign out. Try again.' : 'Не удалось выйти. Попробуйте ещё раз.');
+    }
+  }
 
   return <>
     <MargoChrome slots={chrome} mode={host.theme} en={en} setMode={host.setColorMode} getMotion={host.getMotion} setMotion={host.setMotion} />
@@ -81,6 +93,13 @@ function AccountControls({ host, controls, chrome, account }: {
             host.toast(en ? 'This trip is unavailable in this workspace.' : 'Поездка из уведомления отсутствует в этом рабочем пространстве.');
           }
         }} />}
+      <button className="margo-sign-out" type="button" aria-label={logoutLabel} title={logoutLabel}
+        disabled={leaving} onClick={() => void signOut()}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M11 5H5v14h6m4-11 4 4-4 4m4-4H9" />
+        </svg>
+        <span>{logoutLabel}</span>
+      </button>
     </>, controls)}
     {profileSlot && createPortal(<div className="margo-profile-links">
       <button type="button" className="ghost" onClick={() => setShowAccount(true)}>{buttonText}</button>
@@ -90,10 +109,7 @@ function AccountControls({ host, controls, chrome, account }: {
       <Reminders trip={trip} username={username} en={en} targetId={reminderSlot.dataset.targetId} />,
       reminderSlot,
     )}
-    {showAccount && <ProfileMenu user={account} onClose={() => setShowAccount(false)} onLogout={async () => {
-      await logoutUser();
-      window.location.reload();
-    }} />}
+    {showAccount && <ProfileMenu user={account} onClose={() => setShowAccount(false)} onLogout={logoutToLanding} />}
   </>;
 }
 

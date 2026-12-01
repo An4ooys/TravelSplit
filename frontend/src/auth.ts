@@ -1,7 +1,7 @@
 export type User = { id: string; username: string; name: string; email: string; avatarBg?: string };
 
 const sampleTripIds = ['altai', 'norway', 'switzerland', 'italy', 'japan'];
-export const getSampleTrips = (user: User) => user.username === 'admin' ? sampleTripIds : [];
+export const getSampleTrips = (user: User) => ['admin', 'demo'].includes(user.username) ? sampleTripIds : [];
 
 async function request<T>(path: string, body?: object, signal?: AbortSignal): Promise<T> {
   const response = await fetch('/api/auth' + path, {
@@ -32,9 +32,14 @@ export async function getInitialUser(signal?: AbortSignal) {
   }
 }
 export const loginUser = (identifier: string, password: string) => request<User>('/login', { identifier, password });
+export const loginDemo = () => request<User>('/demo', {});
 export const registerUser = (body: { name: string; username: string; email: string; password: string; avatarBg: string }) =>
   request<User>('/register', body);
-export const logoutUser = () => request<void>('/logout', {});
+export async function logoutToLanding() {
+  await request<void>('/logout', {});
+  history.replaceState(null, '', '/');
+  window.location.reload();
+}
 export const createTelegramLink = () => request<{ code: string }>('/telegram-link', {});
 
 export const AVATAR_PALETTE = [

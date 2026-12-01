@@ -31,20 +31,24 @@ html[data-margo-custom-palette="on"] body::after {
   background: var(--margo-scene-wash);
 }
 
-html[data-margo-custom-palette="on"] :is(.header, #margo-mobile-drawer) {
+html[data-margo-backdrop="artwork"] body::before {
+  background: var(--margo-artwork) right center / auto max(100svh, 52vw) no-repeat;
+  opacity: calc(var(--margo-background-strength, 1) * .75);
+  mask-image: linear-gradient(90deg, transparent 17%, #000 58%);
+}
+
+html[data-margo-backdrop="artwork"] body::after { display: none; }
+
+html[data-margo-custom-palette="on"] :is(.header, .margo-topbar, #margo-mobile-drawer) {
   --ink: var(--margo-nav-ink);
   --muted: var(--margo-nav-muted);
   --line: var(--margo-nav-line);
 }
 
-html[data-margo-custom-palette="on"] :is(dialog:not(#margo-mobile-drawer), .stat, .tile, .album-card, .booking-card, .trip-card, .notification-dropdown) {
+html[data-margo-custom-palette="on"] :is(dialog:not(#margo-mobile-drawer), .stat, .tile, .album-card, .booking, .booking-card, .trip-card, .notification-dropdown) {
   --ink: var(--margo-surface-ink);
   --muted: var(--margo-surface-muted);
   --line: var(--margo-surface-line);
-}
-
-html[data-margo-custom-palette="on"] .header nav button:is(:hover, .active) {
-  color: var(--margo-surface-ink);
 }
 
 html[data-margo-heading="on"] :is(.page h1, .page h2, .page .serif, #modal-body h2) {
@@ -56,26 +60,56 @@ html[data-margo-sidebar] #main .page {
   animation: none;
 }
 
-html[data-margo-sidebar] .header::after {
+html[data-margo-sidebar] .header::after,
+html[data-margo-sidebar] .header nav::before {
   content: none;
 }
 
 .margo-header-top {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  justify-content: flex-end;
   flex: 0 0 auto;
   min-width: 0;
-}
-
-.margo-header-top .brand {
-  margin: 0;
 }
 
 .margo-toggle-slot {
   flex: 0 0 auto;
 }
+
+html[data-margo-sidebar] :is(.header, #margo-mobile-drawer) {
+  --sidebar-shade: color-mix(in srgb, var(--glass) 89%, var(--bg));
+  background:
+    radial-gradient(ellipse at 115% -15%, color-mix(in srgb, var(--accent) 15%, transparent), transparent 60%),
+    linear-gradient(150deg, color-mix(in srgb, var(--glass) 91%, var(--ink)), var(--glass) 46%, var(--sidebar-shade));
+}
+
+.margo-topbar {
+  position: sticky;
+  top: 12px;
+  z-index: 20;
+  display: flex;
+  justify-content: flex-end;
+  width: max-content;
+  margin: 16px clamp(15px, 2.8vw, 46px) 0 auto;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--glass) 93%, var(--bg));
+  box-shadow: var(--glass-shadow);
+}
+
+.margo-top-actions {
+  display: flex;
+  align-items: center;
+  gap: clamp(6px, 1vw, 13px);
+  padding: 5px 8px;
+}
+
+.margo-top-actions > button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+.margo-mobile-toggle { display: none; }
 
 .margo-panel-toggle,
 .margo-close-button {
@@ -139,14 +173,12 @@ html[data-margo-sidebar] :is(.margo-panel-toggle, .margo-close-button, .margo-at
 @media (min-width: 1001px) {
   html[data-margo-sidebar] .header { transition: width .24s cubic-bezier(.2,.75,.25,1); }
   html[data-margo-sidebar] #main { transition: margin-left .24s cubic-bezier(.2,.75,.25,1); }
-  .margo-header-top { margin-bottom: 28px; }
+  .margo-header-top { margin-bottom: 18px; }
+  html[data-margo-sidebar] #main { padding-top: 0; }
   html[data-margo-sidebar] .header nav { min-height: 0; overflow-y: auto; scrollbar-width: thin; padding: 5px; }
   html[data-margo-sidebar="compact"] { --sidebar: 76px; }
   html[data-margo-sidebar="compact"] .header { padding-inline: 9px; }
-  html[data-margo-sidebar="compact"] .margo-header-top { flex-direction: column; align-items: center; gap: 10px; margin-bottom: 12px; }
-  html[data-margo-sidebar="compact"] .margo-header-top .brand { font-size: 0; }
-  html[data-margo-sidebar="compact"] .margo-header-top .brand span { display: none; }
-  html[data-margo-sidebar="compact"] .margo-header-top .brand b { font-size: 25px; margin: 0; }
+  html[data-margo-sidebar="compact"] .margo-header-top { justify-content: center; margin-bottom: 12px; }
   html[data-margo-sidebar="compact"] .margo-panel-toggle svg { transform: rotate(180deg); }
   html[data-margo-sidebar="compact"] .header nav { gap: 5px; }
   html[data-margo-sidebar="compact"] .header nav::before { content: none; }
@@ -157,30 +189,27 @@ html[data-margo-sidebar] :is(.margo-panel-toggle, .margo-close-button, .margo-at
     position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
   }
   html[data-margo-sidebar="compact"] #margo-appearance-slot { margin-top: 10px; }
-  html[data-margo-sidebar="compact"] .header-actions {
-    display: grid; justify-items: center; justify-content: center; gap: 6px; padding-top: 12px;
-  }
-  html[data-margo-sidebar="compact"] #margo-account-controls { order: 0; width: auto; justify-content: center; }
-  html[data-margo-sidebar="compact"] #margo-account-controls:has(.margo-sign-in) { display: none; }
-  html[data-margo-sidebar="compact"] .language span { display: none; }
-  html[data-margo-sidebar="compact"] .theme span { width: 19px; height: 19px; font-size: 14px; }
 }
 
 @media (min-width: 1001px) and (max-width: 1200px) {
   .margo-panel-toggle { width: 35px; height: 35px; }
-  .margo-header-top { gap: 5px; }
 }
 
 @media (max-width: 1000px) {
-  .margo-header-top { gap: 12px; }
+  html[data-margo-sidebar] .header { display: none; }
+  .margo-topbar { width: auto; justify-content: space-between; align-items: center; margin-inline: 14px; top: 8px; }
+  .margo-mobile-toggle { display: block; padding-inline-start: 8px; }
   .margo-panel-toggle { width: 35px; height: 35px; }
   #margo-appearance-slot { display: none; }
+  html[data-margo-backdrop="artwork"] body::before {
+    background-position: right -12vw top 4svh;
+    background-size: auto 76svh;
+    opacity: calc(var(--margo-background-strength, 1) * .5);
+    mask-image: linear-gradient(100deg, transparent 14%, #000 68%);
+  }
 }
 
 @media (max-width: 430px) {
-  .margo-header-top { gap: 7px; }
-  .margo-header-top .brand { font-size: clamp(15px, 5vw, 23px); }
-  .margo-header-top .brand b { display: none; }
   .margo-panel-toggle { width: 32px; height: 32px; }
 }
 

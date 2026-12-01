@@ -11,7 +11,7 @@ import { DecorativeBackground, MountainDivider, loadBackground } from './Backgro
 import useMountainNavigation from './useMountainNavigation';
 import NotificationBell from './components/NotificationBell';
 import ProfileMenu from './ProfileMenu';
-import { getSampleTrips, logoutUser, type User as Account } from './auth';
+import { getSampleTrips, logoutToLanding, type User as Account } from './auth';
 import { forestCover } from './ForestCover';
 
 export function selectAccount(account: Account) {
@@ -195,10 +195,7 @@ export default function App({ account }: { account: Account }) {
 
       <footer className="footer"><a href="/journal" className="footer-brand" onClick={event => follow(event, null)}>TravelSplit</a><p>Путешествовать. Вместе.</p><span>Сделано для ваших историй</span></footer>
       <div className={`mountain-transition ${transitioning ? 'is-crossing' : ''}`} aria-hidden="true"><svg viewBox="0 0 1000 700" preserveAspectRatio="none"><path d="M0 140L110 80L185 117L310 0L405 100L520 35L610 120L735 10L820 110L930 55L1000 135V700H0Z" /></svg></div>
-      {profile && <ProfileMenu user={account} tripsCount={trips.length} onClose={() => setProfile(false)} onLogout={async () => {
-        await logoutUser();
-        window.location.reload();
-      }} />}
+      {profile && <ProfileMenu user={account} tripsCount={trips.length} onClose={() => setProfile(false)} onLogout={logoutToLanding} />}
       {toast && <p className="integration-toast" role="status">{toast}</p>}
       {creating && <CreateJourney onClose={() => setCreating(false)} onCreated={id => { setCreating(false); navigate(id); }} />}
       {settings && <Appearance forest={forest} onForest={value => {

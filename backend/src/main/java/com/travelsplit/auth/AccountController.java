@@ -4,6 +4,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
@@ -39,6 +40,11 @@ public class AccountController {
     @GetMapping("/me")
     ResponseEntity<AccountService.Profile> me(HttpServletRequest request) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(requireProfile(request));
+    }
+
+    @PostMapping(path = "/demo", consumes = MediaType.APPLICATION_JSON_VALUE)
+    ResponseEntity<AccountService.Profile> demo(HttpServletRequest request) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(signIn(accounts.demoProfile(), request));
     }
 
     @PostMapping("/logout")

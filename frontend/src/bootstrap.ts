@@ -18,12 +18,19 @@ function loadScript(src: string) {
 
 function createChrome(): ChromeSlots {
   const brand = document.querySelector<HTMLElement>('.header .brand')!;
-  const top = document.createElement('div');
-  top.className = 'margo-header-top';
-  brand.before(top);
+  const header = brand.closest<HTMLElement>('.header')!;
   const toggle = document.createElement('div');
-  toggle.className = 'margo-toggle-slot';
-  top.append(brand, toggle);
+  toggle.className = 'margo-toggle-slot margo-header-top';
+  brand.replaceWith(toggle);
+
+  const topbar = document.createElement('div');
+  topbar.className = 'margo-topbar';
+  const mobileToggle = document.createElement('div');
+  mobileToggle.className = 'margo-mobile-toggle';
+  const actions = header.querySelector<HTMLElement>('.header-actions')!;
+  actions.className = 'margo-top-actions';
+  topbar.append(mobileToggle, actions);
+  header.after(topbar);
 
   const appearance = document.createElement('div');
   appearance.id = 'margo-appearance-slot';
@@ -39,7 +46,7 @@ function createChrome(): ChromeSlots {
   content.append(drawerHeading, document.getElementById('mobile-nav')!);
   drawer.append(content);
   document.body.append(drawer);
-  return { toggle, appearance, drawer, drawerHeading };
+  return { toggle, mobileToggle, appearance, drawer, drawerHeading };
 }
 
 async function openMargo(account: User) {
@@ -74,11 +81,20 @@ async function openMargo(account: User) {
 
 async function start() {
   const root = document.getElementById('root')!;
-  const account = await requireAccount(root);
+  const { account, justSignedIn } = await requireAccount(root);
   if (journalPath.test(location.pathname)) {
     (await import('./main')).mountJournal(root, account);
   } else {
     await openMargo(account);
+    if (justSignedIn) {
+      const main = document.querySelector<HTMLElement>('#main');
+      main?.focus({ preventScroll: true });
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        main?.animate([{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], {
+          duration: 390, easing: 'cubic-bezier(.2,.7,.25,1)',
+        });
+      }
+    }
   }
 }
 

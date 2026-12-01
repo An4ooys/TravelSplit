@@ -1,151 +1,390 @@
 @font-face {
-  font-family: 'TravelSplit Display';
-  src: url('../travelsplit/dist/assets/font-2.ttf') format('truetype');
+  font-family: 'Nunito';
+  src: url('./assets/landing/nunito.ttf') format('truetype');
   font-style: normal;
-  font-weight: 500;
+  font-weight: 200 1000;
   font-display: swap;
 }
 
-body:has(.auth-gateway) {
-  margin: 0;
-  background: #101b17;
-  color-scheme: dark;
-}
+body:has(.auth-gateway) { margin: 0; background: #101914; color-scheme: dark; }
+html:has(.auth-gateway) { scroll-behavior: smooth; }
+html:has(.auth-landing-dialog[open]) { overflow: hidden; }
 
 .auth-gateway {
-  --ink: #f7f4ea;
-  --muted: #becac1;
-  --line: #a4bcb050;
-  --card: #2c3d32;
-  --accent: #dce8b1;
-  --accent-text: #152218;
+  --ink: #f7f4e9;
+  --muted: #c6cfc6;
+  --line: #9eb4a14d;
+  --card: #283a2f;
+  --accent: #eac28a;
+  --accent-text: #192419;
+  --mint: #c1e1b9;
+  --landing-bg: #101914;
+  --landing-gutter: clamp(20px, 6vw, 100px);
   min-height: 100svh;
-  padding-bottom: clamp(40px, 8vw, 108px);
-  background: #101b17;
+  background: var(--landing-bg);
   color: var(--ink);
-  font: 15px/1.5 system-ui, sans-serif;
+  font: 500 16px/1.5 'Nunito', 'Trebuchet MS', sans-serif;
 }
 
-.auth-gateway *, .auth-gateway *::before, .auth-gateway *::after { box-sizing: border-box }
-.auth-gateway :is(input, button) { font-family: inherit }
+.auth-gateway *, .auth-gateway *::before, .auth-gateway *::after { box-sizing: border-box; }
+.auth-gateway :is(input, button) { font-family: inherit; }
+.auth-gateway :is(a, button, input):focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.auth-landing-wrap { width: min(1120px, calc(100% - var(--landing-gutter) * 2)); margin-inline: auto; }
+
+.auth-landing-header {
+  position: sticky;
+  z-index: 3;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  min-height: 72px;
+  margin-bottom: -72px;
+  padding: 10px var(--landing-gutter);
+  pointer-events: none;
+}
+
+.auth-landing-header > * { pointer-events: auto; }
+.auth-landing-actions {
+  border: 1px solid #dbe8ca32;
+  border-radius: 999px;
+  background: #15241de8;
+  backdrop-filter: blur(12px);
+}
+.auth-landing-actions { display: flex; gap: 4px; align-items: center; padding: 4px; }
+
+.auth-filled, .auth-account-link {
+  min-height: 42px;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  border-radius: 40px;
+  cursor: pointer;
+  font-weight: 800;
+  transition: background .25s ease, transform .25s ease;
+}
+
+.auth-account-link { color: var(--ink); background: transparent; border-color: transparent; min-height: 36px; }
+.auth-account-link:hover { background: #304337; }
+.auth-filled { color: var(--accent-text); background: var(--accent); }
+.auth-filled:hover { background: #f2d4a0; }
+.auth-landing-actions .auth-filled { min-height: 36px; padding-inline: 13px; }
+.auth-landing-actions .auth-filled span { padding-left: 3px; }
+:is(.auth-filled, .auth-account-link):active { transform: translateY(2px); }
+.auth-landing-actions button:disabled { opacity: .67; cursor: wait; }
+.auth-demo-error {
+  position: absolute;
+  top: 100%;
+  inset-inline-end: var(--landing-gutter);
+  max-width: min(320px, calc(100vw - 32px));
+  margin: 0;
+  padding: 9px 13px;
+  color: #ffcdbe;
+  background: #35251e;
+  border: 1px solid #e29a784a;
+  border-radius: 13px;
+}
 
 .auth-landscape {
   position: relative;
   isolation: isolate;
-  display: grid;
-  min-height: clamp(325px, 63svh, 740px);
-  align-items: center;
-  justify-items: center;
-  padding: 28px 12px 80px;
+  min-height: clamp(650px, 91svh, 1040px);
   overflow: clip;
+  background:
+    radial-gradient(ellipse at 70% 22%, #a8ad72 0, #63765b 27%, transparent 64%),
+    linear-gradient(155deg, #1d392e, #566e52 56%, #213127 95%);
+}
+
+.auth-mountain-scene {
+  position: absolute;
+  z-index: 2;
+  inset: 18% 0 -7%;
+  pointer-events: none;
 }
 
 .auth-landscape-image {
   position: absolute;
-  z-index: -2;
-  inset: -22% 0 0;
-  background: #26362c url('../travelsplit/dist/assets/forest-canopy.jpg') center 57% / cover no-repeat;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
 }
 
 .auth-landscape::after {
   content: '';
   position: absolute;
   inset: 0;
-  z-index: -1;
-  background: linear-gradient(180deg, #10201742 0%, #0d171494 55%, #101b17 100%);
+  z-index: 3;
+  pointer-events: none;
+  background: linear-gradient(180deg, transparent 67%, #10191414 76%, #10191470 87%, var(--landing-bg) 100%);
 }
 
 .auth-landscape-title {
+  position: absolute;
+  z-index: 1;
+  inset: 22% 0 auto;
   text-align: center;
-  text-shadow: 0 3px 30px #101c17ab;
+  text-shadow: 0 6px 42px #192a1d72;
 }
-
 .auth-landscape h1 {
   margin: 0;
-  font-family: 'TravelSplit Display', Georgia, serif;
-  font-size: clamp(60px, 14.2vw, 220px);
-  font-weight: 500;
-  letter-spacing: -.055em;
-  line-height: .87;
+  font: 900 clamp(60px, 14vw, 222px)/.88 'Nunito', 'Trebuchet MS', sans-serif;
+  letter-spacing: -.057em;
+}
+.auth-landscape h1 span { color: var(--mint); }
+
+.auth-route-line, .auth-route-stops { position: absolute; inset: 0; width: 100%; height: 100%; }
+.auth-route-line {
+  fill: none;
+  stroke: #f1d499;
+  stroke-width: 2.5;
+  stroke-dasharray: 4 7;
+  stroke-linecap: round;
+  filter: drop-shadow(0 1px 3px #152615c0);
+}
+.auth-route-stop {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  transform: translate(-50%, -50%);
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.auth-route-marker {
+  width: 12px;
+  height: 12px;
+  border: 2px solid #284231;
+  border-radius: 50%;
+  background: #f6e1ab;
+  box-shadow: 0 0 0 1px #f6e1ab, 0 1px 8px #111f18;
+  transition: box-shadow .22s ease, transform .22s ease;
+}
+.auth-route-stop:hover .auth-route-marker, .auth-route-stop[aria-pressed="true"] .auth-route-marker {
+  transform: scale(1.34);
+  box-shadow: 0 0 0 5px #f6e1ab62, 0 0 0 10px #f6e1ab26;
 }
 
-.auth-landscape p {
-  margin: clamp(15px, 2.4vw, 25px) 0 0;
-  color: #f3f3e8;
-  font-size: clamp(13px, 1.55vw, 19px);
+.auth-route-label, .auth-route-hint {
+  position: absolute;
+  top: 50%;
+  left: calc(50% + 13px);
+  transform: translateY(-50%);
+  color: #f9eabc;
+  font: 850 clamp(.75rem, 1.3vw, 1rem)/1.15 'Nunito', 'Trebuchet MS', sans-serif;
+  white-space: nowrap;
+  text-shadow: 0 1px 3px #0e170f, 0 0 8px #111f18;
+}
+.auth-route-hint {
+  top: calc(50% + 14px);
+  transform: none;
+  color: #f0eedb;
+  font-size: .75rem;
+  font-weight: 750;
+}
+
+.auth-hero-meta {
+  position: absolute;
+  inset: auto var(--landing-gutter) clamp(26px, 5svh, 66px);
+  z-index: 4;
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 20px;
+  pointer-events: none;
+}
+.auth-hero-intro { max-width: 34ch; }
+.auth-hero-intro p {
+  margin: 0 0 14px;
+  font-size: clamp(1rem, 1.6vw, 1.35rem);
+  font-weight: 700;
+  line-height: 1.36;
+  text-shadow: 0 1px 12px #101914;
 }
 
 .auth-scroll-link {
-  position: absolute;
-  inset: auto 0 57px;
-  display: grid;
-  place-items: center;
-  width: 46px;
-  height: 46px;
-  margin-inline: auto;
-  padding: 0;
-  border: 1px solid #e7ead287;
-  border-radius: 50%;
-  background: #131e19ab;
-  color: var(--ink);
-  font-size: 20px;
-  cursor: pointer;
-  transition: transform .25s ease, background-color .25s ease;
-}
-
-.auth-scroll-link:hover { transform: translateY(4px); background: #1c2d24 }
-
-.auth-panel {
-  position: relative;
-  width: min(520px, calc(100% - 32px));
-  margin: -30px auto 0;
-  scroll-margin-top: 24px;
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 44px;
+  padding: 0 15px;
   border: 1px solid var(--line);
-  border-radius: 20px;
-  background: #17261e;
-  box-shadow: 0 24px 74px #060e0b6b;
+  border-radius: 40px;
+  background: #101b14ab;
+  color: var(--ink);
+  text-decoration: none;
+  transition: transform .25s ease, background .25s ease;
 }
 
-.auth-gateway .auth-inner { padding: clamp(22px, 6vw, 38px) }
-.auth-gateway .auth-header h2 { margin: 0; font-size: clamp(25px, 4vw, 32px) }
-.auth-gateway .auth-tab-btn { cursor: pointer }
-.auth-gateway .form-input { min-height: 46px; background: #101d17; font-size: 16px }
-.auth-gateway .form-input:is([autocomplete="current-password"], [autocomplete="new-password"]) { padding-inline-end: 88px }
-.auth-gateway .form-input:focus { background: #101d17 }
-.auth-gateway .auth-error { color: #ffaeae }
-.auth-gateway .auth-submit-btn { color: var(--accent-text); background: var(--accent); cursor: pointer }
-.auth-gateway .auth-submit-btn:disabled { cursor: wait }
-.auth-gateway :is(a, button, input):focus-visible { outline: 2px solid var(--accent); outline-offset: 3px }
+.auth-scroll-link:hover { transform: translateY(3px); background: #283a2f; }
+.auth-scroll-link span { font-size: 1.15rem; }
 
-@keyframes auth-landscape-scroll {
-  from { transform: translateY(0) }
-  to { transform: translateY(125px) }
+.auth-features { padding: clamp(35px, 7vw, 104px) 0 clamp(56px, 10vw, 135px); scroll-margin-top: 68px; }
+
+.auth-features h2, .auth-collaboration h2, .auth-landing-end h2 {
+  margin: 0;
+  font: 850 clamp(2.25rem, 5.3vw, 4.7rem)/1.02 'Nunito', 'Trebuchet MS', sans-serif;
+  letter-spacing: -.048em;
 }
 
-@keyframes auth-title-scroll {
-  from { opacity: 1; transform: translateY(0) }
-  to { opacity: 0; transform: translateY(-24px) }
+.auth-collaboration {
+  padding: clamp(25px, 5vw, 65px) 0 clamp(50px, 9vw, 110px);
+  border-top: 1px solid var(--line);
+}
+.auth-collaboration h2 { max-width: 17ch; font-size: clamp(1.95rem, 4.1vw, 3.8rem); }
+
+.auth-landing-end {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  padding-block: clamp(26px, 5vw, 60px) clamp(58px, 9vw, 112px);
+  border-top: 1px solid var(--line);
 }
 
-@supports (animation-timeline: scroll()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .auth-landscape-image, .auth-landscape-title {
+.auth-landing-end h2 { font-size: clamp(2rem, 4.5vw, 3.8rem); }
+.auth-landing-end .auth-filled { flex-shrink: 0; }
+.auth-landing-end .auth-filled span { padding-left: 6px; }
+
+.auth-landing-dialog {
+  width: min(880px, calc(100vw - 32px));
+  max-height: min(720px, calc(100svh - 36px));
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: #17251d;
+  color: var(--ink);
+  overflow: auto;
+  overscroll-behavior: contain;
+  box-shadow: 0 26px 84px #070d08b0;
+}
+
+.auth-landing-dialog::backdrop { background: #09140cb9; backdrop-filter: blur(9px); }
+.auth-dialog-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.13fr); min-height: 450px; }
+.auth-dialog-cover {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  min-height: min(485px, calc(100svh - 36px));
+  background:
+    linear-gradient(0deg,#17251d5c,transparent 58%),
+    url('../travelsplit/dist/assets/forest.jpg') 61% center / cover no-repeat #233b30;
+}
+
+.auth-dialog-content { position: relative; min-width: 0; }
+.auth-dialog-close {
+  position: absolute;
+  z-index: 1;
+  top: 12px;
+  right: 12px;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: #101b14aa;
+  color: var(--ink);
+  font-size: 23px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.auth-dialog-close:hover { background: var(--card); }
+.auth-landing-dialog .auth-inner { padding: 56px clamp(22px, 5vw, 43px) 38px; }
+.auth-landing-dialog .auth-header h2 { margin: 0; font-size: clamp(25px, 4vw, 32px); }
+.auth-landing-dialog .auth-tab-btn { cursor: pointer; }
+.auth-landing-dialog .form-input { min-height: 46px; color: var(--ink); background: #101d17; font-size: 16px; }
+.auth-landing-dialog .form-input:is([autocomplete="current-password"], [autocomplete="new-password"]) { padding-inline-end: 88px; }
+.auth-landing-dialog .form-input:focus { background: #101d17; }
+.auth-landing-dialog .auth-error { color: #ffaeae; }
+.auth-landing-dialog .auth-submit-btn { color: var(--accent-text); background: var(--accent); cursor: pointer; }
+.auth-landing-dialog .auth-submit-btn:disabled { cursor: wait; }
+.auth-form-demo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 43px;
+  margin-top: 13px;
+  padding: 7px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #203328;
+  color: var(--mint);
+  cursor: pointer;
+  font-weight: 800;
+}
+.auth-form-demo:hover { background: #2a4535; }
+.auth-form-demo:disabled { opacity: .6; cursor: wait; }
+
+@keyframes auth-landscape-scroll { to { transform: translateY(95px); } }
+@keyframes auth-title-scroll { to { opacity: .14; transform: translateY(-35px); } }
+@keyframes auth-dialog-in { from { opacity: 0; transform: translateY(19px) scale(.98); } }
+@keyframes auth-content-scroll {
+  0% { opacity: .2; transform: translateY(30px); }
+  28%, 77% { opacity: 1; transform: translateY(0); }
+  100% { opacity: .2; transform: translateY(-20px); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .auth-landing-dialog[open] { animation: auth-dialog-in .36s cubic-bezier(.2,.7,.25,1) both; }
+  [data-reveal] [data-landing-reveal] {
+    transition: opacity .55s ease var(--reveal-delay, 0ms), transform .68s cubic-bezier(.2,.7,.25,1) var(--reveal-delay, 0ms);
+  }
+  [data-reveal] [data-landing-reveal]:not([data-visible]) { opacity: .2; transform: translateY(24px); }
+  @supports (animation-timeline: scroll()) {
+    .auth-mountain-scene, .auth-landscape-title {
       animation-duration: auto;
       animation-timing-function: linear;
       animation-fill-mode: both;
       animation-timeline: scroll(root block);
-      animation-range: 0px 260px;
     }
-    .auth-landscape-image { animation-name: auth-landscape-scroll }
-    .auth-landscape-title { animation-name: auth-title-scroll }
+    .auth-mountain-scene { animation-name: auth-landscape-scroll; animation-range: 0px 68svh; }
+    .auth-landscape-title { animation-name: auth-title-scroll; animation-range: 0px 38svh; }
+  }
+  @supports (animation-timeline: view()) {
+    [data-landing-reveal] {
+      animation-name: auth-content-scroll;
+      animation-duration: auto;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: view(block);
+      animation-range: entry 0% exit 100%;
+    }
+    [data-landing-reveal]:focus-within { animation-name: none; }
   }
 }
 
-@media (max-width: 600px) {
-  .auth-landscape { min-height: clamp(300px, 48svh, 500px); padding-bottom: 62px }
-  .auth-scroll-link { bottom: 45px }
+@media (max-width: 650px) {
+  .auth-landing-header { padding-inline: var(--landing-gutter); }
+  .auth-landscape { min-height: max(610px, 85svh); }
+  .auth-landscape-title { top: 31%; }
+  .auth-mountain-scene { inset: 17% auto 5%; left: -42%; width: 174%; }
+  .auth-hero-intro p { font-size: .96rem; }
+  .auth-scroll-link { min-height: 39px; padding-inline: 9px; gap: 5px; font-size: .83rem; }
+  .auth-route-hint { font-size: .66rem; }
+  .auth-landing-end { align-items: start; flex-direction: column; }
+  .auth-dialog-layout { grid-template-columns: minmax(0,1fr); min-height: 0; }
+  .auth-dialog-cover { position: static; min-height: 90px; background-position: center 32%; }
+  .auth-dialog-content { position: static; }
+  .auth-landing-dialog .auth-inner { padding-top: 23px; }
+}
+
+@media (max-width: 400px) {
+  .auth-landing-actions { gap: 1px; }
+  .auth-landing-header { gap: 6px; padding-inline: 12px; }
+  .auth-landing-header button { padding-inline: 9px; font-size: .8rem; }
+  .auth-hero-meta { inset-inline: 16px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .auth-gateway *, .auth-gateway *::before, .auth-gateway *::after { animation: none; transition: none }
+  html:has(.auth-gateway) { scroll-behavior: auto; }
+  .auth-gateway *, .auth-gateway *::before, .auth-gateway *::after { animation: none; transition: none; }
 }

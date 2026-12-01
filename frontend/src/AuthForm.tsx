@@ -2,17 +2,21 @@ import { useState, type FormEvent } from 'react';
 import {
   AVATAR_PALETTE,
   computeInitials,
+  loginDemo,
   loginUser,
   registerUser,
   type User,
 } from './auth';
 
+export type AuthMode = 'login' | 'register';
+
 type Props = {
+  initialTab: AuthMode;
   onSuccess: (user: User) => Promise<void>;
 };
 
-export default function AuthForm({ onSuccess }: Props) {
-  const [tab, setTab] = useState<'login' | 'register'>('login');
+export default function AuthForm({ initialTab, onSuccess }: Props) {
+  const [tab, setTab] = useState(initialTab);
 
   // Login form state
   const [loginId, setLoginId] = useState('');
@@ -31,18 +35,22 @@ export default function AuthForm({ onSuccess }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  function handleTabChange(nextTab: 'login' | 'register') {
+  function handleTabChange(nextTab: AuthMode) {
     setTab(nextTab);
     setError(null);
   }
 
   async function handleLoginSubmit(event: FormEvent) {
     event.preventDefault();
+    await signIn(() => loginUser(loginId, loginPassword));
+  }
+
+  async function signIn(request: () => Promise<User>) {
     if (busy) return;
     setBusy(true);
     setError(null);
     try {
-      const user = await loginUser(loginId, loginPassword);
+      const user = await request();
       await onSuccess(user);
     } catch (err: unknown) {
       if (err instanceof Error) {
@@ -168,7 +176,9 @@ export default function AuthForm({ onSuccess }: Props) {
                 <span aria-hidden="true">→</span>
               </button>
             </form>
-
+            <button type="button" className="auth-form-demo" disabled={busy} onClick={() => void signIn(loginDemo)}>
+              Войти в демо без пароля <span aria-hidden="true">↗</span>
+            </button>
           </div>
         ) : (
           /* Register Tab Content */

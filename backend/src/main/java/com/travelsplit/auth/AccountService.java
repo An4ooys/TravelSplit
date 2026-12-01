@@ -13,6 +13,8 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.Base64;
@@ -53,7 +55,7 @@ public class AccountService {
             || password == null || password.length() < 8 || password.getBytes(StandardCharsets.UTF_8).length > 72) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Проверьте имя, username, email и пароль (от 8 символов).");
         }
-        if (DEMO_NAMES.contains(username) || TestAccount.USERNAME.equals(username)) {
+        if (DEMO_NAMES.contains(username) || TestAccount.hasUsername(username)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Это имя выделено для демо-профиля.");
         }
         if (avatar == null || !avatar.matches("#[0-9a-fA-F]{6}")) avatar = "#3b6555";
@@ -73,24 +75,40 @@ public class AccountService {
             throw invalidCredentials();
         }
         var matches = jdbc.query("SELECT " + PROFILE_FIELDS + ", password_hash FROM users WHERE (LOWER(username) = ? OR LOWER(email) = ?) AND password_hash IS NOT NULL",
-            (row, number) -> new StoredAccount(new Profile(row.getObject("id", UUID.class), row.getString("username"), row.getString("display_name"),
-                row.getString("email"), row.getString("avatar_color")), row.getString("password_hash")), key, key);
+            (row, number) -> new StoredAccount(readProfile(row), row.getString("password_hash")), key, key);
         StoredAccount account = matches.isEmpty() ? null : matches.get(0);
         if (!passwords.matches(password, account == null ? missingUserHash : account.hash()) || account == null
-            || (TestAccount.ID.equals(account.profile().id()) && !testAccountEnabled)) throw invalidCredentials();
+            || (TestAccount.hasId(account.profile().id()) && !testAccountEnabled)) throw invalidCredentials();
         return account.profile();
     }
 
+    public Profile demoProfile() {
+        if (!testAccountEnabled) throw demoUnavailable();
+        return jdbc.query("SELECT " + PROFILE_FIELDS + " FROM users WHERE id = ? AND username = ?",
+            (row, number) -> readProfile(row), TestAccount.DEMO.id(), TestAccount.DEMO.username())
+            .stream().findFirst().orElseThrow(AccountService::demoUnavailable);
+    }
+
+    private static Profile readProfile(ResultSet row) throws SQLException {
+        return new Profile(row.getObject("id", UUID.class), row.getString("username"), row.getString("display_name"),
+            row.getString("email"), row.getString("avatar_color"));
+    }
+
+    private static ResponseStatusException demoUnavailable() {
+        return new ResponseStatusException(HttpStatus.NOT_FOUND, "Демо-вход недоступен.");
+    }
+
     @Transactional
-    public void provisionTestAccount(String password) {
+    public void provisionTestAccount(TestAccount.Seed seed, String password) {
         var hashes = jdbc.queryForList("SELECT password_hash FROM users WHERE id = ? AND username = ?", String.class,
-            TestAccount.ID, TestAccount.USERNAME);
+            seed.id(), seed.username());
         if (hashes.isEmpty()) {
             jdbc.update("INSERT INTO users (id, username, display_name, email, password_hash, avatar_color) VALUES (?, ?, ?, ?, ?, ?)",
-                TestAccount.ID, TestAccount.USERNAME, "Админ", "admin@travelsplit.test", passwords.encode(password), "#3b6555");
+                seed.id(), seed.username(), seed.displayName(), seed.username() + "@travelsplit.test",
+                passwords.encode(password), seed.avatarColor());
         } else if (!passwords.matches(password, hashes.get(0))) {
             jdbc.update("UPDATE users SET password_hash = ? WHERE id = ? AND username = ?",
-                passwords.encode(password), TestAccount.ID, TestAccount.USERNAME);
+                passwords.encode(password), seed.id(), seed.username());
         }
     }
 

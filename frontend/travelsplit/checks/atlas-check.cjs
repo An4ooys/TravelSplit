@@ -12,6 +12,22 @@ function event(type,target){const e={target,preventDefault(){},stopImmediateProp
 function click(dataset){event('click',{dataset,closest(selector){return selector.split(',').some(part=>{if(part==='button')return true;const match=part.match(/\[data-([^\]]+)\]/);if(!match)return false;const key=match[1].replace(/-([a-z])/g,(_,c)=>c.toUpperCase());return this.dataset[key]!==undefined})?this:null}})}
 assert(elements.get('#main').innerHTML.includes('Ваши поездки'));
 assert(elements.get('#main').innerHTML.includes('journey-card'));
+run("createBooking('altai')");
+const bookingForm = elements.get('#modal-body').innerHTML;
+for (const type of ['flight', 'stay', 'train', 'car', 'bus', 'other']) assert(bookingForm.includes('data-booking-type="'+type+'"'));
+assert(bookingForm.includes('name="rideMinutes"'));
+assert(run("transferForm().includes('transfer-stopDeparture')"));
+const bus = run(`collectBooking({}, { type:'bus', tripId:'altai', title:'Билет',
+  departureStation:'Речной вокзал', stationAddress:'Лесная, 5', departure:'2027-06-15T09:00',
+  arrival:'2027-06-15T13:00', arrivalStation:'Центральный вокзал', amount:'1000', currency:'RUB' }, 'check-bus')`);
+assert.strictEqual(bus.date,'2027-06-15');
+assert.strictEqual(bus.details.stationAddress,'Лесная, 5');
+context.testBooking = bus;
+assert(run('validateBackup({...data,bookings:[...data.bookings,testBooking]})'));
+assert.strictEqual(run("safeHotelLink('javascript:alert(1)')"),'');
+assert.strictEqual(run("safeHotelLink('https://hotel.example/rooms')"),'https://hotel.example/rooms');
+assert(!run("bookings().includes('указанные брони демонстрационные')"));
+elements.get('#modal').close();
 for(const lang of ['ru','en']){run(`lang='${lang}';view='atlas';atlasMode='routes';render()`);assert(elements.get('#main').innerHTML.includes('route-explorer'));assert(run('atlasMap!==null'));assert.strictEqual(run('atlasMarkers.length'),4);assert.strictEqual(run('routeDistance()').length>0,true)}
 run("lang='ru';render()");click({atlasStop:'2'});assert.strictEqual(run('atlasSelected'),2);assert(run('atlasMarkers[2].popup').includes('Выше облаков'));
 click({routeControl:'favorite'});assert(run("data.atlasFavorites.includes('skye')"));assert(JSON.parse(memory.get('travelsplit-v1')).atlasFavorites.includes('skye'));

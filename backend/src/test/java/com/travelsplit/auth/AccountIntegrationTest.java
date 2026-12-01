@@ -22,6 +22,32 @@ class AccountIntegrationTest {
     @Autowired JdbcTemplate jdbc;
 
     @Test
+    void demoAccountHasItsOwnProfileAndSession() throws Exception {
+        var result = mvc.perform(post("/api/auth/login").contentType("application/json").content("""
+            {"identifier":"demo","password":"123"}
+            """)).andExpect(status().isOk()).andExpect(jsonPath("$.username").value("demo")).andReturn();
+        var session = (MockHttpSession) result.getRequest().getSession(false);
+        assertNotNull(session);
+        mvc.perform(get("/api/auth/me").session(session)).andExpect(status().isOk())
+            .andExpect(jsonPath("$.username").value("demo"));
+        assertEquals(2, jdbc.queryForObject("SELECT COUNT(DISTINCT id) FROM users WHERE username IN ('admin', 'demo')", Integer.class));
+        mvc.perform(post("/api/auth/logout").session(session)).andExpect(status().isNoContent());
+    }
+
+    @Test
+    void demoEntryCreatesASessionWithoutCredentials() throws Exception {
+        var result = mvc.perform(post("/api/auth/demo").contentType("application/json").content("{}"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.username").value("demo")).andReturn();
+        var session = (MockHttpSession) result.getRequest().getSession(false);
+        assertNotNull(session);
+        mvc.perform(get("/api/auth/me").session(session)).andExpect(status().isOk())
+            .andExpect(jsonPath("$.username").value("demo"));
+        mvc.perform(post("/api/auth/demo").contentType("application/x-www-form-urlencoded").content("name=demo"))
+            .andExpect(status().isUnsupportedMediaType());
+        mvc.perform(post("/api/auth/logout").session(session)).andExpect(status().isNoContent());
+    }
+
+    @Test
     void testAccountUsesTheSamePasswordAndSessionChecks() throws Exception {
         mvc.perform(post("/api/auth/login").contentType("application/json").content("""
             {"identifier":"admin","password":"incorrect"}

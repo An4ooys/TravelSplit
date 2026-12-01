@@ -16,6 +16,32 @@ html[data-theme] {
   display: none;
 }
 
+.margo-top-actions #margo-account-controls:not(:empty) { display: contents; }
+
+.margo-sign-out {
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  order: 1;
+  color: var(--ink);
+  font-size: .79rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.margo-sign-out svg { width: 17px; height: 17px; }
+.margo-sign-out:hover { background: color-mix(in srgb, currentColor 9%, transparent); }
+.margo-sign-out:disabled { opacity: .6; cursor: wait; }
+
+@media (max-width: 470px) {
+  .margo-sign-out { width: 34px; min-height: 34px; justify-content: center; padding: 0; }
+  .margo-sign-out span { display: none; }
+}
+
 .margo-sign-in {
   white-space: nowrap;
 }
@@ -33,6 +59,13 @@ html[data-theme] {
 
 #margo-account-controls .notification-dropdown {
   z-index: 40;
+  top: calc(100% + 13px);
+  right: -38px;
+  bottom: auto;
+  left: auto;
+  background: var(--surface);
+  color: var(--margo-surface-ink, var(--ink));
+  border-color: var(--margo-surface-line, var(--line));
 }
 
 #margo-integration .workspace-dialog,
@@ -111,29 +144,9 @@ html[data-theme] {
   max-height: none;
 }
 
-@media (min-width: 1001px) {
-  .header-actions {
-    flex-wrap: wrap;
-  }
-  #margo-account-controls {
-    order: 1;
-    width: 100%;
-  }
-  #margo-account-controls .margo-sign-in {
-    width: 100%;
-  }
-  #margo-account-controls .notification-dropdown {
-    top: auto;
-    bottom: calc(100% + 12px);
-    right: auto;
-    left: 0;
-  }
-}
-
 @media (max-width: 560px) {
   #margo-account-controls .notification-dropdown {
-    right: -42px;
-    width: min(340px, calc(100vw - 32px));
+    width: min(340px, calc(100vw - 44px));
   }
   .margo-sign-in {
     padding-inline: .55rem;

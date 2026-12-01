@@ -80,9 +80,9 @@ body,.header,.mobile-nav,.primary,.stat {
   position:relative;
   isolation:isolate;
   overflow:hidden;
-  height:clamp(360px,61svh,680px);
+  height:clamp(330px,55svh,590px);
   border-radius:18px;
-  background:var(--scene-tint);
+  background:color-mix(in srgb, var(--scene-tint) 24%, var(--bg));
   transition:background-color .65s ease;
 }
 
@@ -103,7 +103,7 @@ body,.header,.mobile-nav,.primary,.stat {
 }
 
 .journey-gallery .photo-front {
-  opacity:.55;
+  opacity:.38;
   filter:blur(20px) saturate(.85);
   transform:scale(1.13) translate(var(--pointer-x,0px),var(--pointer-y,0px));
   transition:transform .6s ease;
@@ -127,7 +127,7 @@ body,.header,.mobile-nav,.primary,.stat {
   --card-scale:1;
   position:absolute;
   inset:0 auto 0 50%;
-  width:78%;
+  width:min(64%, 750px);
   padding:0;
   overflow:hidden;
   isolation:isolate;
@@ -141,7 +141,7 @@ body,.header,.mobile-nav,.primary,.stat {
   transition:transform .65s var(--motion-ease),opacity .4s ease,filter .48s ease,visibility .65s;
 }
 
-.journey-stage-single .journey-card { width:calc(100% - 28px) }
+.journey-stage-single .journey-card { width:min(76%, 790px) }
 .journey-card[data-slot="-1"] { --card-x:-72%; --card-scale:.9 }
 .journey-card[data-slot="1"] { --card-x:-28%; --card-scale:.9 }
 .journey-card:not([data-slot="0"]) { filter:brightness(.7) saturate(.75) }
@@ -361,7 +361,7 @@ html[data-motion=off] dialog::backdrop{animation:none!important}
 
 @media (max-width:760px) {
   .journey-stage { height:clamp(330px,55svh,535px) }
-  .journey-card { width:86% }
+  .journey-card, .journey-stage-single .journey-card { width:80% }
   .journey-card[data-slot="-1"] { --card-x:-65%; --card-scale:.91 }
   .journey-card[data-slot="1"] { --card-x:-35%; --card-scale:.91 }
 }
@@ -373,7 +373,7 @@ html[data-motion=off] dialog::backdrop{animation:none!important}
   .journey-all { gap:3px; min-height:44px; padding-inline:8px; font-size:11px }
   .journey-all svg { width:13px; height:13px }
   .journey-stage { border-radius:13px; height:clamp(300px,55svh,465px) }
-  .journey-card { width:87% }
+  .journey-card { width:82% }
   .journey-card-caption { inset-inline:16px; gap:7px }
   .journey-gallery .journey-card-caption .serif { font-size:clamp(31px,10vw,45px) }
   .journey-toolbar { grid-template-columns:auto minmax(0,1fr) auto }
