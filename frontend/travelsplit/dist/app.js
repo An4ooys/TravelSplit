@@ -29,6 +29,7 @@ function journeyDeck(options, selected){
   const cards=options.map((tr,index)=>`
     <button type="button" class="journey-card" data-journey-index="${index}" aria-label="${esc(local(tr.name))}">
       <img src="assets/${esc(tr.image||'mountains')}.jpg" alt="" draggable="false" ${index===selected?'fetchpriority="high"':'loading="lazy"'}>
+      <span class="journey-preview-name" aria-hidden="true">${esc(local(tr.name))}</span>
       <span class="journey-card-caption" aria-hidden="true">
         <span class="journey-card-place">${esc([local(tr.country),t(tr.status)].filter(Boolean).join(' · '))}</span>
         <strong class="serif">${esc(local(tr.name))}</strong>
@@ -37,11 +38,8 @@ function journeyDeck(options, selected){
       </span>
     </button>`).join('');
   const dots=options.map((tr,index)=>`<button type="button" data-journey-index="${index}" aria-label="${esc(local(tr.name))}" aria-pressed="${index===selected}"></button>`).join('');
-  const tr=options[selected];
-  const image=tr?.image==='mountains'?'forest-canopy':tr?.image||'forest-canopy';
   return `
-    <div class="journey-stage${options.length===1?' journey-stage-single':''}">
-      <div class="journey-ambience" aria-hidden="true"><img class="photo-front" src="assets/${esc(image)}.jpg" alt=""></div>
+    <div class="journey-stage">
       <div class="journey-deck" role="group" aria-label="${lang==='ru'?'Карточки поездок':'Trip cards'}">${cards}</div>
     </div>
     <div class="journey-toolbar">

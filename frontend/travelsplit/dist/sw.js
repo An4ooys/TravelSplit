@@ -1,4 +1,4 @@
-const CACHE = 'travelsplit-margo-local-bookings';
+const CACHE = 'travelsplit-margo-local-journey-panels';
 const BUILD_ASSETS = [];
 const ASSETS=['assets/font-0.ttf','assets/font-1.ttf','assets/font-2.ttf','assets/font-3.ttf','assets/font-4.ttf','assets/font-5.ttf','assets/font-6.ttf','assets/font-7.ttf','assets/font-8.ttf','assets/font-9.ttf','./','index.html','styles.css','store.js','app.js','atlas.js','atlas.css','collaboration.js','collaboration.css','nature.css','motion.css','motion.js','assets/living-botanical.png','assets/forest-canopy.jpg','vendor/leaflet/leaflet.js','vendor/leaflet/leaflet.css','world.geojson','favicon.svg','manifest.webmanifest','assets/icon-192.png','assets/icon-512.png','assets/mountains.jpg','assets/forest.jpg','assets/italy.jpg','assets/japan.jpg'];
 const files = [...ASSETS, 'integration.js', ...BUILD_ASSETS];
