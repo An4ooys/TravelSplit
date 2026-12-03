@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from
 import Appearance, { fonts } from './Appearance';
 import JournalTrip from './JournalTrip';
 import { useWorkspace, getPersistenceWarning, updateWorkspace } from './useWorkspace';
-import { canView, initials, tripMembers } from './workspace';
+import { canView, initials, syncServerTrips, tripMembers } from './workspace';
 import { CreateJourney } from './TripCollaboration';
 import Atlas from './Atlas';
 import PhotoAlbums from './PhotoAlbums';
@@ -12,6 +12,7 @@ import useMountainNavigation from './useMountainNavigation';
 import NotificationBell from './components/NotificationBell';
 import ProfileMenu from './ProfileMenu';
 import { getSampleTrips, logoutToLanding, type User as Account } from './auth';
+import { fetchMyTrips } from './api/trips';
 import { forestCover } from './ForestCover';
 
 export function selectAccount(account: Account) {
@@ -68,6 +69,18 @@ export default function App({ account }: { account: Account }) {
   function stepFeatured(offset: number) {
     if (trips.length > 1) setFeatured(index => (index + offset + trips.length) % trips.length);
   }
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchMyTrips(controller.signal)
+      .then(serverTrips => updateWorkspace(draft => syncServerTrips(draft, serverTrips)))
+      .catch(error => {
+        if ((error as { name?: string })?.name !== 'AbortError') {
+          setToast(error instanceof Error ? error.message : 'Не удалось загрузить поездки.');
+        }
+      });
+    return () => controller.abort();
+  }, [account.id]);
+
   useEffect(() => {
     if (!toast) return;
     const timer = window.setTimeout(() => setToast(''), 4500);

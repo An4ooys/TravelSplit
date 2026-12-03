@@ -69,7 +69,7 @@ public class AccountController {
         return session == null ? null : (AccountService.Profile) session.getAttribute("account");
     }
 
-    private AccountService.Profile requireProfile(HttpServletRequest request) {
+    public static AccountService.Profile requireProfile(HttpServletRequest request) {
         var profile = currentProfile(request);
         if (profile == null) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Войдите в аккаунт.");
         return profile;
