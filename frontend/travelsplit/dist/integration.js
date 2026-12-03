@@ -55,6 +55,100 @@
         }
     }
 
+    function upsertServerTrip(serverTrip) {
+        if (!Array.isArray(data.users)) data.users = [];
+        if (!Array.isArray(data.teams)) data.teams = [];
+        if (!Array.isArray(data.memberships)) data.memberships = [];
+        if (!Array.isArray(data.trips)) data.trips = [];
+
+        const members = Array.isArray(serverTrip.members) ? serverTrip.members : [];
+        for (const member of members) {
+            const memberId = 'account:' + member.id;
+            const identity = { id: memberId, username: member.username, displayName: member.displayName, serverAccount: true };
+            const idx = data.users.findIndex(user => user.id === memberId);
+            if (idx < 0) data.users.push(identity);
+            else data.users[idx] = identity;
+        }
+
+        const organizer = members.find(member => member.role === 'ORGANIZER') || members[0];
+        const ownerUserId = organizer ? 'account:' + organizer.id : accountId;
+        const teamIdx = data.teams.findIndex(team => team.id === serverTrip.teamId);
+        const teamRecord = { id: serverTrip.teamId, name: serverTrip.title, ownerUserId, createdAt: serverTrip.createdAt };
+        if (teamIdx < 0) data.teams.push(teamRecord);
+        else data.teams[teamIdx] = teamRecord;
+
+        data.memberships = data.memberships.filter(item => item.teamId !== serverTrip.teamId);
+        for (const member of members) {
+            data.memberships.push({
+                teamId: serverTrip.teamId,
+                userId: 'account:' + member.id,
+                role: member.role === 'ORGANIZER' ? 'OWNER' : 'MEMBER',
+                joinedAt: serverTrip.createdAt || new Date().toISOString(),
+            });
+        }
+
+        const existing = data.trips.find(item => item.id === serverTrip.id);
+        const tripRecord = {
+            id: serverTrip.id,
+            teamId: serverTrip.teamId,
+            name: serverTrip.title,
+            country: serverTrip.destination,
+            start: serverTrip.startsOn,
+            end: serverTrip.endsOn,
+            status: existing?.status || 'planned',
+            notes: serverTrip.description || '',
+            image: serverTrip.coverImageUrl || existing?.image || 'forest',
+            budget: Math.round((serverTrip.budgetMinor || 0) / 100),
+            expenses: existing?.expenses || [],
+            timeZone: existing?.timeZone || '',
+            serverSynced: true,
+        };
+        const tripIdx = data.trips.findIndex(item => item.id === serverTrip.id);
+        if (tripIdx < 0) data.trips.push(tripRecord);
+        else data.trips[tripIdx] = tripRecord;
+    }
+
+    async function syncServerTrips() {
+        if (typeof fetch !== 'function' || !accountId) return;
+        try {
+            const response = await fetch('/api/me/trips', { cache: 'no-store' });
+            if (!response.ok) return;
+            const serverTrips = await response.json();
+            if (!Array.isArray(serverTrips)) return;
+            const incomingIds = new Set(serverTrips.map(item => item.id));
+            const staleTeamIds = new Set(
+                (data.trips || []).filter(item => item.serverSynced && !incomingIds.has(item.id)).map(item => item.teamId)
+            );
+            data.trips = (data.trips || []).filter(item => !item.serverSynced || incomingIds.has(item.id));
+            if (staleTeamIds.size > 0) {
+                data.teams = (data.teams || []).filter(team => !staleTeamIds.has(team.id));
+                data.memberships = (data.memberships || []).filter(item => !staleTeamIds.has(item.teamId));
+            }
+            for (const serverTrip of serverTrips) upsertServerTrip(serverTrip);
+            persist();
+            render();
+            updateUI();
+        } catch {
+            // Keep existing local state if the server is temporarily unreachable.
+        }
+    }
+
+    async function createServerTrip(payload) {
+        const response = await fetch('/api/trips', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+        });
+        if (!response.ok) {
+            const err = await response.json().catch(() => null);
+            throw new Error(err?.message || 'Не удалось создать поездку.');
+        }
+        const created = await response.json();
+        upsertServerTrip(created);
+        persist();
+        return created;
+    }
+
     function setAccount(account, sampleTrips = []) {
         accountId = account ? 'account:' + account.id : null;
         if (account) {
@@ -74,6 +168,7 @@
         slide = 0;
         closeModal();
         render();
+        if (account) void syncServerTrips();
     }
 
     function updateUI() {
@@ -122,7 +217,7 @@
         get language() { return lang; },
         get theme() { return theme; },
         get user() { return currentMember(); },
-        getTrip, setAccount, migrate, openTarget, updateUI, expenses,
+        getTrip, setAccount, migrate, openTarget, updateUI, expenses, createTrip: createServerTrip,
         canUseNotifications, toast: message => toast(message),
         setColorMode(value) {
             theme = value;

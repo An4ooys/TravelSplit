@@ -27,3 +27,36 @@ CREATE TABLE IF NOT EXISTS reminder_events (
     zone_id VARCHAR(64) NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_reminder_events_time ON reminder_events (event_at);
+
+CREATE TABLE IF NOT EXISTS teams (
+    id UUID PRIMARY KEY,
+    name VARCHAR(120) NOT NULL,
+    owner_user_id UUID NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS team_memberships (
+    team_id UUID NOT NULL REFERENCES teams(id) ON DELETE CASCADE,
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    role VARCHAR(20) NOT NULL DEFAULT 'MEMBER',
+    joined_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (team_id, user_id),
+    CONSTRAINT chk_team_membership_role CHECK (role IN ('ORGANIZER', 'MEMBER'))
+);
+
+CREATE TABLE IF NOT EXISTS trips (
+    id UUID PRIMARY KEY,
+    slug VARCHAR(50) UNIQUE,
+    team_id UUID NOT NULL REFERENCES teams(id) ON DELETE RESTRICT,
+    title VARCHAR(150) NOT NULL,
+    destination VARCHAR(255) NOT NULL,
+    starts_on DATE NOT NULL,
+    ends_on DATE NOT NULL,
+    currency VARCHAR(3) NOT NULL DEFAULT 'RUB',
+    budget_minor BIGINT NOT NULL DEFAULT 0,
+    description TEXT,
+    cover_image_url VARCHAR(500),
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT chk_trips_dates CHECK (ends_on >= starts_on),
+    CONSTRAINT chk_trips_budget CHECK (budget_minor >= 0)
+);

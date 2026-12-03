@@ -1,8 +1,9 @@
 import { trips as editorialTrips, type Trip, type Member } from './trips';
 import { participantSeed } from './participantData';
+import type { ServerTrip } from './api/trips';
 
 export type User = { id: string; username: string; displayName: string; serverAccount?: boolean };
-export type Journey = Trip & { teamId: string; start: string; end: string; notes: string; status: 'planned' | 'completed' };
+export type Journey = Trip & { teamId: string; start: string; end: string; notes: string; status: 'planned' | 'completed'; serverSynced?: boolean };
 export type Invitation = { id: string; teamId: string; inviterUserId: string; inviteeUserId: string; status: 'PENDING' | 'ACCEPTED' | 'DECLINED' };
 export type Booking = { id: string; tripId: string; type: string; title: string; date: string; code: string; amount: number; currency: string };
 export type Stop = { id: string; lat: number; lon: number; name: string; notes: string };
@@ -129,4 +130,71 @@ export function canDeletePhoto(state: Workspace, photo: Media) {
 }
 export function canDeleteAlbum(state: Workspace, album: Album) {
   return canView(state, album.tripId) && (album.createdByUserId === state.currentUserId || canManage(state, album.tripId));
+}
+
+export function upsertServerTrip(state: Workspace, serverTrip: ServerTrip) {
+  for (const member of serverTrip.members) {
+    const profile: User = { id: `account:${member.id}`, username: member.username, displayName: member.displayName, serverAccount: true };
+    const userIndex = state.users.findIndex(item => item.id === profile.id);
+    if (userIndex === -1) state.users.push(profile);
+    else state.users[userIndex] = profile;
+  }
+
+  const organizer = serverTrip.members.find(member => member.role === 'ORGANIZER') ?? serverTrip.members[0];
+  const ownerUserId = organizer ? `account:${organizer.id}` : state.currentUserId;
+  const teamIndex = state.teams.findIndex(team => team.id === serverTrip.teamId);
+  if (teamIndex === -1) state.teams.push({ id: serverTrip.teamId, ownerUserId });
+  else state.teams[teamIndex] = { id: serverTrip.teamId, ownerUserId };
+
+  state.memberships = state.memberships.filter(item => item.teamId !== serverTrip.teamId);
+  for (const member of serverTrip.members) {
+    state.memberships.push({ teamId: serverTrip.teamId, userId: `account:${member.id}` });
+  }
+
+  const existing = state.trips.find(item => item.id === serverTrip.id);
+  const days = dayCount(serverTrip.startsOn, serverTrip.endsOn);
+  const journey: Journey = {
+    id: serverTrip.id,
+    teamId: serverTrip.teamId,
+    place: serverTrip.title,
+    destination: serverTrip.destination,
+    dates: dateLabel(serverTrip.startsOn, serverTrip.endsOn),
+    start: serverTrip.startsOn,
+    end: serverTrip.endsOn,
+    duration: `${days} дней`,
+    status: existing?.status ?? 'planned',
+    description: serverTrip.description || '',
+    notes: serverTrip.description || '',
+    image: serverTrip.coverImageUrl || '',
+    next: existing?.next ?? 'Новые открытия',
+    nextWhen: existing?.nextWhen ?? 'Планируем вместе',
+    budget: Math.round((serverTrip.budgetMinor || 0) / 100),
+    members: [],
+    expenses: existing?.expenses ?? [],
+    bookings: existing?.bookings ?? [],
+    itinerary: existing?.itinerary ?? [],
+    timeZone: existing?.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
+    serverSynced: true,
+  };
+
+  const tripIndex = state.trips.findIndex(item => item.id === serverTrip.id);
+  if (tripIndex === -1) state.trips.push(journey);
+  else state.trips[tripIndex] = journey;
+}
+
+export function syncServerTrips(state: Workspace, serverTrips: ServerTrip[]) {
+  const incomingIds = new Set(serverTrips.map(item => item.id));
+  const staleTeamIds = new Set(
+    state.trips
+      .filter(trip => trip.serverSynced && !incomingIds.has(trip.id))
+      .map(trip => trip.teamId)
+  );
+  state.trips = state.trips.filter(trip => !trip.serverSynced || incomingIds.has(trip.id));
+  if (staleTeamIds.size > 0) {
+    state.teams = state.teams.filter(team => !staleTeamIds.has(team.id));
+    state.memberships = state.memberships.filter(member => !staleTeamIds.has(member.teamId));
+  }
+  for (const serverTrip of serverTrips) {
+    upsertServerTrip(state, serverTrip);
+  }
 }
