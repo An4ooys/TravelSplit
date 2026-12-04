@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import Dialog from './Dialog';
 import { useWorkspace, updateWorkspace } from './useWorkspace';
-import { addBooking, addUser, canManage, dateLabel, dayCount, initials, invite, requireTrip, respond, tripMembers, upsertServerTrip, type Journey } from './workspace';
+import { addBooking, addUser, canManage, dayCount, initials, invite, requireTrip, respond, tripMembers, upsertServerTrip, type Journey } from './workspace';
 import { createTrip } from './api/trips';
 
 export function DemoProfile({ onClose }: { onClose: () => void }) {
@@ -99,7 +99,4 @@ export function TripNotes({ trip }: { trip: Journey }) {
   return <div className="notes-layout"><div><p className="eyebrow">ОСТАВИТЬ ВАЖНОЕ</p><h2>Планы, мысли,<br /><em>маленькие детали.</em></h2><p className="workspace-note">Общая заметка вашей компании. Изменения сохраняются в этом браузере.</p></div><form className="workspace-form" onSubmit={event => { event.preventDefault(); const notes = String(new FormData(event.currentTarget).get('notes') || ''); try { updateWorkspace(draft => { requireTrip(draft, trip.id).notes = notes; }); setMessage('Заметки сохранены.'); } catch (error) { setMessage((error as Error).message); } }}><label>Заметки о поездке<textarea name="notes" defaultValue={trip.notes} rows={11} maxLength={10000} onChange={() => setMessage('')} /></label><button className="button button-wine" type="submit">Сохранить заметки</button>{message && <p className="workspace-note" role="status">{message}</p>}</form></div>;
 }
 
-export function TripItinerary({ trip }: { trip: Journey }) {
-  const days = dayCount(trip.start, trip.end);
-  return <div className="itinerary-native"><div><p className="eyebrow">РАЗВОРАЧИВАЕМ ПЛАНЫ</p><h2>В своём <em>ритме.</em></h2><p className="workspace-note">{dateLabel(trip.start, trip.end)}</p><p className="workspace-note">Это исходный план по дням. Географические остановки можно добавить на вкладке «Карта».</p></div><ol>{Array.from({ length: days }, (_, index) => { const date = new Date(trip.start + 'T12:00:00'); date.setDate(date.getDate() + index); return <li key={index}><span>{String(index + 1).padStart(2, '0')}</span><div><small>{date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })}</small><h3>{index === 0 ? 'Прибытие и знакомство' : index === days - 1 ? 'Дорога домой' : 'Время для открытий'}</h3></div></li>; })}</ol></div>;
-}
+export { TripItinerary } from './TripItinerary';

@@ -60,3 +60,17 @@ CREATE TABLE IF NOT EXISTS trips (
     CONSTRAINT chk_trips_dates CHECK (ends_on >= starts_on),
     CONSTRAINT chk_trips_budget CHECK (budget_minor >= 0)
 );
+
+CREATE TABLE IF NOT EXISTS itinerary_items (
+    id UUID PRIMARY KEY,
+    trip_id UUID NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
+    item_date DATE NOT NULL,
+    item_time TIME,
+    title VARCHAR(200) NOT NULL,
+    location VARCHAR(255),
+    notes TEXT,
+    sort_order INT NOT NULL DEFAULT 0,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_itinerary_trip_date ON itinerary_items (trip_id, item_date, sort_order);

@@ -5,6 +5,7 @@ import ProfileMenu from './ProfileMenu';
 import NotificationBell from './components/NotificationBell';
 import NotificationSettingsModal from './components/NotificationSettingsModal';
 import TripReminders from './TripReminders';
+import { TripItinerary } from './TripItinerary';
 import MargoChrome, { type ChromeSlots } from './MargoChrome';
 import type { ColorMode } from './margoAppearance';
 import { getSampleTrips, logoutToLanding, type User } from './auth';
@@ -70,6 +71,14 @@ function AccountControls({ host, controls, chrome, account }: {
   const en = host.language === 'en';
   const profileSlot = document.querySelector<HTMLElement>('#modal[open] [data-margo-profile]');
   const reminderSlot = document.querySelector<HTMLElement>('#modal[open] [data-margo-reminders]');
+  const itinerarySlot = document.querySelector<HTMLElement>('#modal[open] [data-margo-itinerary]');
+  const itineraryTrip = itinerarySlot?.dataset.tripId && itinerarySlot.dataset.start && itinerarySlot.dataset.end
+    ? {
+        id: itinerarySlot.dataset.tripId,
+        start: itinerarySlot.dataset.start,
+        end: itinerarySlot.dataset.end,
+      }
+    : null;
   const trip = reminderSlot?.dataset.tripId && host.getTrip(reminderSlot.dataset.tripId);
   const buttonText = en ? 'Manage account' : 'Управление аккаунтом';
   const logoutLabel = en ? 'Sign out' : 'Выйти';
@@ -108,6 +117,10 @@ function AccountControls({ host, controls, chrome, account }: {
     {reminderSlot && trip && host.canUseNotifications() && createPortal(
       <Reminders trip={trip} username={username} en={en} targetId={reminderSlot.dataset.targetId} />,
       reminderSlot,
+    )}
+    {itinerarySlot && itineraryTrip && createPortal(
+      <TripItinerary trip={itineraryTrip} compact />,
+      itinerarySlot,
     )}
     {showAccount && <ProfileMenu user={account} onClose={() => setShowAccount(false)} onLogout={logoutToLanding} />}
   </>;
