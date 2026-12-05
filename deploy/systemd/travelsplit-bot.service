@@ -1,0 +1,21 @@
+[Unit]
+Description=TravelSplit Telegram bot
+Wants=network-online.target travelsplit-backend.service
+Requires=postgresql.service
+After=network-online.target postgresql.service travelsplit-backend.service
+
+[Service]
+Type=exec
+User=travelsplit-bot
+Group=travelsplit-bot
+WorkingDirectory=/opt/travelsplit/current/bot
+EnvironmentFile=/etc/travelsplit/bot.env
+Environment=PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
+ExecStart=/opt/travelsplit/current/bot/.venv/bin/python /opt/travelsplit/current/bot/bot.py
+Restart=on-failure
+RestartSec=10s
+NoNewPrivileges=yes
+UMask=0027
+
+[Install]
+WantedBy=multi-user.target
