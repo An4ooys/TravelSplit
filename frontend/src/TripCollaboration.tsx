@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import Dialog from './Dialog';
 import { useWorkspace, updateWorkspace } from './useWorkspace';
-import { addBooking, addJourney, addUser, canManage, dateLabel, dayCount, initials, invite, requireTrip, respond, tripMembers, type Journey } from './workspace';
+import { addBooking, addUser, canManage, dateLabel, dayCount, initials, invite, requireTrip, respond, tripMembers, upsertServerTrip, type Journey } from './workspace';
+import { createTrip } from './api/trips';
 
 export function DemoProfile({ onClose }: { onClose: () => void }) {
   const state = useWorkspace();
@@ -29,15 +30,41 @@ export function DemoProfile({ onClose }: { onClose: () => void }) {
 
 export function CreateJourney({ onClose, onCreated }: { onClose: () => void; onCreated: (id: string) => void }) {
   const [error, setError] = useState('');
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); const values = new FormData(event.currentTarget);
+  const [busy, setBusy] = useState(false);
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
+    const values = new FormData(event.currentTarget);
+    const title = String(values.get('place') || '').trim();
+    const destination = String(values.get('destination') || '').trim();
+    const startsOn = String(values.get('start') || '');
+    const endsOn = String(values.get('end') || '');
+    const budgetRub = Number(values.get('budget') || 0);
+    const description = String(values.get('notes') || '').trim();
+    if (!title || !destination || !startsOn || !endsOn || endsOn < startsOn || dayCount(startsOn, endsOn) > 366 || !Number.isFinite(budgetRub) || budgetRub < 0) {
+      setError('Проверьте название, бюджет и даты поездки (до 366 дней).');
+      return;
+    }
+    setBusy(true);
+    setError('');
     try {
-      let id = '';
-      updateWorkspace(draft => { id = addJourney(draft, { place: String(values.get('place')), destination: String(values.get('destination')), start: String(values.get('start')), end: String(values.get('end')), budget: Number(values.get('budget') || 0), notes: String(values.get('notes') || '') }); });
-      onCreated(id);
-    } catch (error) { setError((error as Error).message); }
+      const created = await createTrip({
+        title,
+        destination,
+        startsOn,
+        endsOn,
+        currency: 'RUB',
+        budgetMinor: Math.round(budgetRub * 100),
+        description,
+      });
+      updateWorkspace(draft => upsertServerTrip(draft, created));
+      onCreated(created.id);
+    } catch (error) {
+      setError((error as Error).message);
+      setBusy(false);
+    }
   }
-  return <Dialog title="Новая история" onClose={onClose}><form className="workspace-form" onSubmit={submit}><label>Название поездки<input name="place" required maxLength={100} autoFocus placeholder="Например, выходные в Карелии" /></label><label>Куда отправляемся<input name="destination" required maxLength={200} /></label><div className="form-columns"><label>Начало<input name="start" type="date" required /></label><label>Возвращение<input name="end" type="date" required /></label></div><label>Бюджет, ₽<input name="budget" type="number" min="0" step="1" defaultValue="0" /></label><label>Идеи и заметки<textarea name="notes" rows={3} maxLength={10000} /></label><p className="workspace-note">Создадим отдельную команду поездки. Друзей можно будет пригласить по username.</p>{error && <p className="form-error" role="alert">{error}</p>}<button className="button button-wine" type="submit">Создать путешествие</button></form></Dialog>;
+  return <Dialog title="Новая история" onClose={onClose}><form className="workspace-form" onSubmit={event => void submit(event)}><label>Название поездки<input name="place" required maxLength={150} autoFocus placeholder="Например, выходные в Карелии" /></label><label>Куда отправляемся<input name="destination" required maxLength={255} /></label><div className="form-columns"><label>Начало<input name="start" type="date" required /></label><label>Возвращение<input name="end" type="date" required /></label></div><label>Бюджет, ₽<input name="budget" type="number" min="0" step="1" defaultValue="0" /></label><label>Идеи и заметки<textarea name="notes" rows={3} maxLength={10000} /></label><p className="workspace-note">Создадим отдельную команду поездки. Друзей можно будет пригласить по username.</p>{error && <p className="form-error" role="alert">{error}</p>}<button className="button button-wine" type="submit" disabled={busy}>{busy ? 'Создаём…' : 'Создать путешествие'}</button></form></Dialog>;
 }
 
 export function TripPeople({ trip }: { trip: Journey }) {
