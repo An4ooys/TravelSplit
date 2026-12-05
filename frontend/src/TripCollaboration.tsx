@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import Dialog from './Dialog';
 import { useWorkspace, updateWorkspace } from './useWorkspace';
 import { addBooking, addUser, canManage, dateLabel, dayCount, initials, invite, requireTrip, respond, tripMembers, upsertServerTrip, type Journey } from './workspace';
-import { createTrip } from './api/trips';
+import { createTrip, saveTripNotes } from './api/trips';
 
 export function DemoProfile({ onClose }: { onClose: () => void }) {
   const state = useWorkspace();
@@ -96,7 +96,39 @@ export function TripBookings({ trip }: { trip: Journey }) {
 
 export function TripNotes({ trip }: { trip: Journey }) {
   const [message, setMessage] = useState('');
-  return <div className="notes-layout"><div><p className="eyebrow">ОСТАВИТЬ ВАЖНОЕ</p><h2>Планы, мысли,<br /><em>маленькие детали.</em></h2><p className="workspace-note">Общая заметка вашей компании. Изменения сохраняются в этом браузере.</p></div><form className="workspace-form" onSubmit={event => { event.preventDefault(); const notes = String(new FormData(event.currentTarget).get('notes') || ''); try { updateWorkspace(draft => { requireTrip(draft, trip.id).notes = notes; }); setMessage('Заметки сохранены.'); } catch (error) { setMessage((error as Error).message); } }}><label>Заметки о поездке<textarea name="notes" defaultValue={trip.notes} rows={11} maxLength={10000} onChange={() => setMessage('')} /></label><button className="button button-wine" type="submit">Сохранить заметки</button>{message && <p className="workspace-note" role="status">{message}</p>}</form></div>;
+  const [busy, setBusy] = useState(false);
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
+    const notes = String(new FormData(event.currentTarget).get('notes') ?? '');
+    setBusy(true);
+    try {
+      const saved = trip.serverSynced ? await saveTripNotes(trip.id, notes) : notes;
+      updateWorkspace(draft => {
+        const journey = requireTrip(draft, trip.id);
+        journey.notes = saved;
+        if (trip.serverSynced) journey.description = saved;
+      });
+      setMessage('Заметки сохранены.');
+    } catch (error) {
+      setMessage((error as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return <div className="notes-layout">
+    <div><p className="eyebrow">ОСТАВИТЬ ВАЖНОЕ</p><h2>?????, ?????,<br /><em>?ОСТАВИТЬ ВАЖНОЕ.</em></h2>
+      <p className="workspace-note">{trip.serverSynced
+        ? 'Общая заметка вашей компании.'
+        : 'Заметка сохраняется в этом браузере.'}</p>
+    </div>
+    <form className="workspace-form" onSubmit={event => void submit(event)}>
+      <label>Заметки о поездке<textarea key={trip.notes} name="notes" defaultValue={trip.notes} rows={11}
+        maxLength={10000} disabled={busy} onChange={() => setMessage('')} /></label>
+      <button className="button button-wine" type="submit" disabled={busy}>{busy ? '??????????' : '?ОСТАВИТЬ ВАЖНОЕ?'}</button>
+      {message && <p className="workspace-note" role="status">{message}</p>}
+    </form>
+  </div>;
 }
 
 export function TripItinerary({ trip }: { trip: Journey }) {

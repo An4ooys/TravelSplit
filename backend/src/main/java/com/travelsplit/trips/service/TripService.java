@@ -32,8 +32,11 @@ public class TripService {
 
     private final JdbcTemplate jdbc;
 
-    public TripService(JdbcTemplate jdbc) {
+    private final TripAccessService access;
+
+    public TripService(JdbcTemplate jdbc, TripAccessService access) {
         this.jdbc = jdbc;
+        this.access = access;
     }
 
     @Transactional
@@ -119,6 +122,28 @@ public class TripService {
             List.of(authorMember),
             createdAt
         );
+    }
+
+    @Transactional
+    public String updateNotes(UUID tripId, UUID userId, String notes) {
+        access.requireMember(tripId, userId);
+        if (notes == null || notes.length() > 10000) {
+            throw badRequest("Заметка должна содержать не более 10000 символов.");
+        }
+        if (jdbc.update("UPDATE trips SET description = ? WHERE id = ?", notes, tripId) == 0) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Поездка не найдена.");
+        }
+        return notes;
+    }
+
+    @Transactional
+    public void deleteTrip(UUID tripId, UUID userId) {
+        UUID teamId = access.requireOrganizer(tripId, userId).teamId();
+        jdbc.update("DELETE FROM trips WHERE id = ?", tripId);
+        jdbc.update("""
+            DELETE FROM teams WHERE id = ?
+            AND NOT EXISTS (SELECT 1 FROM trips WHERE team_id = ?)
+            """, teamId, teamId);
     }
 
     public List<TripResponse> getTripsForUser(UUID userId) {

@@ -5,6 +5,7 @@
     const imageByTrip = { altai: 'mountains', norway: 'forest', switzerland: 'mountains', italy: 'italy', japan: 'japan' };
     const routeKeys = { 'trip:altai': 'altai', 'trip:italy': 'coast' };
     let accountId = null;
+    let tripRevision = 0;
     let demoNotifications = false;
 
     function migrate(seed) {
@@ -110,11 +111,12 @@
 
     async function syncServerTrips() {
         if (typeof fetch !== 'function' || !accountId) return;
+        const revision = tripRevision;
         try {
             const response = await fetch('/api/me/trips', { cache: 'no-store' });
             if (!response.ok) return;
             const serverTrips = await response.json();
-            if (!Array.isArray(serverTrips)) return;
+            if (revision !== tripRevision || !Array.isArray(serverTrips)) return;
             const incomingIds = new Set(serverTrips.map(item => item.id));
             const staleTeamIds = new Set(
                 (data.trips || []).filter(item => item.serverSynced && !incomingIds.has(item.id)).map(item => item.teamId)
@@ -133,23 +135,48 @@
         }
     }
 
-    async function createServerTrip(payload) {
-        const response = await fetch('/api/trips', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload),
-        });
-        if (!response.ok) {
-            const err = await response.json().catch(() => null);
-            throw new Error(err?.message || 'Не удалось создать поездку.');
+    async function mutateServerTrip(path, method, payload) {
+        const currentAccount = accountId;
+        const options = { method };
+        if (payload !== undefined) {
+            options.headers = { 'Content-Type': 'application/json' };
+            options.body = JSON.stringify(payload);
         }
-        const created = await response.json();
+        const response = await fetch(path, options);
+        if (accountId !== currentAccount) throw Error(t("storageError"));
+        if (response.status === 404 && method === 'DELETE') {
+            tripRevision++;
+            return null;
+        }
+        if (!response.ok) {
+            const error = await response.json().catch(() => null);
+            throw Error(error?.message || t("storageError"));
+        }
+        const result = response.status === 204 ? null : await response.json();
+        if (accountId !== currentAccount) throw Error(t("storageError"));
+        tripRevision++;
+        return result;
+    }
+
+    async function createServerTrip(payload, status) {
+        const created = await mutateServerTrip('/api/trips', 'POST', payload);
         upsertServerTrip(created);
+        if (status === 'completed') data.trips.find(trip => trip.id === created.id).status = status;
         persist();
         return created;
     }
 
+    async function saveServerTripNotes(tripId, notes) {
+        const result = await mutateServerTrip('/api/trips/' + encodeURIComponent(tripId) + '/notes', 'PATCH', { notes });
+        return result.notes;
+    }
+
+    function deleteServerTrip(tripId) {
+        return mutateServerTrip('/api/trips/' + encodeURIComponent(tripId), 'DELETE');
+    }
+
     function setAccount(account, sampleTrips = []) {
+        tripRevision++;
         accountId = account ? 'account:' + account.id : null;
         if (account) {
             const identity = { id: accountId, username: account.username, displayName: account.name, serverAccount: true };
@@ -217,7 +244,7 @@
         get language() { return lang; },
         get theme() { return theme; },
         get user() { return currentMember(); },
-        getTrip, setAccount, migrate, openTarget, updateUI, expenses, createTrip: createServerTrip,
+        getTrip, setAccount, migrate, openTarget, updateUI, expenses, createTrip: createServerTrip, saveTripNotes: saveServerTripNotes, deleteTrip: deleteServerTrip,
         canUseNotifications, toast: message => toast(message),
         setColorMode(value) {
             theme = value;

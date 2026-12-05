@@ -65,3 +65,16 @@ export async function createTrip(input: CreateTripInput): Promise<ServerTrip> {
   }
   return response.json();
 }
+
+export async function saveTripNotes(tripId: string, notes: string): Promise<string> {
+  const response = await fetch('/api/trips/' + encodeURIComponent(tripId) + '/notes', {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ notes }),
+  });
+  if (!response.ok) {
+    throw new Error(await readErrorMessage(response, 'Не удалось сохранить заметку.'));
+  }
+  const saved = await response.json() as { notes: string };
+  return saved.notes;
+}

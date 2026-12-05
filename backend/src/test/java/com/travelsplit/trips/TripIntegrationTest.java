@@ -17,7 +17,9 @@ import java.time.LocalDate;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -135,6 +137,42 @@ class TripIntegrationTest {
             () -> tripAccess.requireMember(tripId, bobId)
         );
         assertEquals(HttpStatus.FORBIDDEN, forbidden.getStatusCode());
+    }
+
+    @Test
+    void notesSurviveReloadAndAnOrganizerCanDeleteTheTrip() throws Exception {
+        MockHttpSession organizer = registerAndLogin("organizer.trip", "Организатор", "organizer.trip@example.org");
+        MockHttpSession other = registerAndLogin("other.trip", "Участник", "other.trip@example.org");
+        var created = mvc.perform(post("/api/trips").session(organizer)
+            .contentType("application/json")
+            .content("""
+                {"title":"Карелия","destination":"Россия","startsOn":"2027-07-01","endsOn":"2027-07-05"}
+                """))
+            .andExpect(status().isCreated()).andReturn();
+        JsonNode trip = objectMapper.readTree(created.getResponse().getContentAsByteArray());
+        UUID teamId = UUID.fromString(trip.get("teamId").asText());
+        String path = "/api/trips/" + trip.get("id").asText();
+        String notesPath = path + "/notes";
+        String payload = """
+            {"notes":"Изменённая заметка"}
+            """;
+
+        mvc.perform(patch(notesPath).session(other).contentType("application/json").content(payload))
+            .andExpect(status().isForbidden());
+        UUID otherId = jdbc.queryForObject("SELECT id FROM users WHERE username = ?", UUID.class, "other.trip");
+        jdbc.update("INSERT INTO team_memberships (team_id, user_id, role) VALUES (?, ?, ?)", teamId, otherId, "MEMBER");
+
+        mvc.perform(patch(notesPath).session(other).contentType("application/json").content(payload))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.notes").value("Изменённая заметка"));
+        mvc.perform(get("/api/me/trips").session(organizer))
+            .andExpect(status().isOk()).andExpect(jsonPath("$[0].description").value("Изменённая заметка"));
+        mvc.perform(delete(path).session(other)).andExpect(status().isForbidden());
+        mvc.perform(delete(path).session(organizer)).andExpect(status().isNoContent());
+        mvc.perform(get("/api/me/trips").session(organizer))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+        mvc.perform(get("/api/me/trips").session(other))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM teams WHERE id = ?", Integer.class, teamId));
     }
 
     @Test
