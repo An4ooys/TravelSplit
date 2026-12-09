@@ -1,3 +1,5 @@
+<p align="center"><strong><a href="https://web03-mmcs.sfedu.ru/">Открыть TravelSplit</a></strong></p>
+
 <p align="center">
   <img src="assets/travelsplit-banner-v4.svg" alt="TravelSplit — plan together, travel together, split fairly" width="100%" />
 </p>
