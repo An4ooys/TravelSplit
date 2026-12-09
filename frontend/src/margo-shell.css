@@ -209,6 +209,17 @@ html[data-margo-sidebar] :is(.margo-panel-toggle, .margo-close-button, .margo-at
   }
 }
 
+@media (max-width: 760px) {
+  html[data-margo-mobile-backdrop="on"] body::before {
+    display: block;
+    background: var(--margo-mobile-artwork) center 40% / cover no-repeat;
+    mask-image: linear-gradient(180deg, #000 24%, #0008 70%, transparent);
+    opacity: calc(var(--margo-background-strength, 1) * .55);
+  }
+
+  html[data-margo-mobile-backdrop="on"] body::after { display: none; }
+}
+
 @media (max-width: 430px) {
   .margo-panel-toggle { width: 32px; height: 32px; }
 }

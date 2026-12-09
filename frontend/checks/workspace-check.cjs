@@ -32,16 +32,25 @@ check('Margo preserves separate themes and restores the native style after previ
   } };
   const draft = {
     ...settings.defaults,
+    mobileBackground: settings.mobileBackgroundGroups[0].ids[0],
     palettes: { light: settings.presets[1].light, dark: { ...settings.presets[2].dark, text: '#251d18' } },
   };
   settings.applyMargoAppearance(root, draft, 'dark');
   assert.equal(styles.get('--bg'), '#251d18');
+  assert.equal(root.dataset.margoBackdrop, 'forest');
+  assert.equal(root.dataset.margoMobileBackdrop, 'on');
+  assert.equal(styles.get('--margo-mobile-artwork'), settings.mobileBackgroundArtwork(draft.mobileBackground));
+  assert.ok(settings.mobileBackgroundGroups.flatMap(group => group.ids).every(id =>
+    fs.existsSync(path.resolve(__dirname, '../public/environments/mobile', id + '.webp'))));
   assert.ok(contrast(styles.get('--ink'), styles.get('--bg')) >= 4.5);
   settings.applyMargoAppearance(root, settings.defaults, 'light');
   assert.equal(root.dataset.theme, 'light');
   assert.equal(styles.has('--bg'), false);
+  assert.equal(root.dataset.margoMobileBackdrop, undefined);
+  assert.equal(styles.has('--margo-mobile-artwork'), false);
   assert.equal(settings.saveMargoAppearance(draft), true);
   const saved = settings.loadMargoAppearance();
+  assert.equal(saved.mobileBackground, draft.mobileBackground);
   assert.equal(saved.palettes.light.background, settings.presets[1].light.background);
   assert.equal(saved.palettes.dark.navigation, settings.presets[2].dark.navigation);
   settings.saveCompactSidebar(true);

@@ -25,9 +25,20 @@ export function backgroundArtwork(id: Background) {
   return option && 'file' in option ? `url("/environments/${option.file}")` : undefined;
 }
 
+export const mobileBackgroundGroups = [
+  { ru: 'Природные детали', en: 'Natural details', ids: ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10'] },
+  { ru: 'Мох и камни', en: 'Moss and stone', ids: ['11', '12', '13', '14', '15', '16'] },
+] as const;
+export type MobileBackground = typeof mobileBackgroundGroups[number]['ids'][number];
+
+export function mobileBackgroundArtwork(id: MobileBackground | null) {
+  return id ? `url("/environments/mobile/${id}.webp")` : undefined;
+}
+
 export type MargoAppearance = {
   palettes: Record<ColorMode, Palette | null>;
   background: Background;
+  mobileBackground: MobileBackground | null;
   backgroundColors: Record<ColorMode, string | null>;
   intensity: number;
   bodyFont: FontChoice;
@@ -37,7 +48,8 @@ export type MargoAppearance = {
 const key = 'travelsplit-margo-appearance-v1';
 const sidebarKey = 'travelsplit-margo-sidebar';
 export const defaults: MargoAppearance = {
-  palettes: { light: null, dark: null }, background: 'forest', backgroundColors: { light: null, dark: null }, intensity: 100,
+  palettes: { light: null, dark: null }, background: 'forest', mobileBackground: null,
+  backgroundColors: { light: null, dark: null }, intensity: 100,
   bodyFont: 'default', headingFont: 'default',
 };
 
@@ -74,6 +86,8 @@ export function loadMargoAppearance(): MargoAppearance {
     return {
       palettes: { light: validPalette(value.palettes?.light), dark: validPalette(value.palettes?.dark) },
       background: backgroundOptions.some(item => item.id === value.background) ? value.background : defaults.background,
+      mobileBackground: mobileBackgroundGroups.some(group => group.ids.some(id => id === value.mobileBackground))
+        ? value.mobileBackground : null,
       backgroundColors: {
         light: isHexColor(value.backgroundColors?.light) ? value.backgroundColors.light : null,
         dark: isHexColor(value.backgroundColors?.dark) ? value.backgroundColors.dark : null,
@@ -142,6 +156,14 @@ export function applyMargoAppearance(root: HTMLElement, settings: MargoAppearanc
   root.dataset.margoBackdrop = artwork ? 'artwork' : settings.background;
   if (artwork) root.style.setProperty('--margo-artwork', artwork);
   else root.style.removeProperty('--margo-artwork');
+  const mobileArtwork = mobileBackgroundArtwork(settings.mobileBackground);
+  if (mobileArtwork) {
+    root.dataset.margoMobileBackdrop = 'on';
+    root.style.setProperty('--margo-mobile-artwork', mobileArtwork);
+  } else {
+    delete root.dataset.margoMobileBackdrop;
+    root.style.removeProperty('--margo-mobile-artwork');
+  }
   root.dataset.margoCustomPalette = palette ? 'on' : 'off';
   root.dataset.margoHeading = settings.headingFont === 'default' ? 'off' : 'on';
   for (const property of colorProperties) root.style.removeProperty(property);

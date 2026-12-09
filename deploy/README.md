@@ -155,6 +155,57 @@ curl -sS -o /dev/null -w 'Публичный HTTPS %{http_code}\n' "https://$PUB
 - Добавьте ближайшее событие и проверьте колокольчик. В DevTools запрос `/api/me/notifications/stream` должен оставаться открытым. При включённом боте привяжите тестовый чат и проверьте доставку.
 - При `502` проверьте `journalctl -u travelsplit-backend.service` и доступность `127.0.0.1:8080`. Если на публичном сайте не сохраняется сессия или зависают уведомления, сверьте HTTPS и настройки прокси с организатором.
 
+## Обновление только фронтенда
+
+Этот вариант подходит для фонов, стилей и других изменений интерфейса при совместимом API. Для действующего LXC публичный прокси направляет запросы `web03-mmcs.sfedu.ru` на порт `5372`. Порядок ниже сохраняет отдельные версии фронтенда для проверки и отката.
+
+### Соберите и передайте статику
+
+Из локального PowerShell в корне проекта. Подставьте имя новой версии. Тесты должны пройти перед упаковкой.
+
+```powershell
+npm.cmd --prefix frontend test
+npm.cmd --prefix frontend run build
+```
+
+```powershell
+$releaseId = 'идентификатор-новой-версии'
+$archive = Join-Path $env:TEMP "travelsplit-frontend-$releaseId.tar.gz"
+tar.exe -czf $archive -C frontend/dist .
+scp -o IdentitiesOnly=yes -i "$env:USERPROFILE\.ssh\id_ed25519" $archive "root@10.133.23.13:/root/"
+```
+
+На LXC войдите по SSH и распакуйте архив в новый каталог. Продолжайте после проверки `index.html`.
+
+```bash
+release_id='идентификатор-новой-версии'
+release="/opt/travelsplit/frontend-releases/$release_id"
+install -d -m 0755 /opt/travelsplit/frontend-releases
+mkdir -m 0755 "$release" &&
+  tar --no-same-owner -xzf "/root/travelsplit-frontend-$release_id.tar.gz" -C "$release" &&
+  test -s "$release/index.html"
+```
+
+### Переключите версию
+
+При первом раздельном обновлении создайте ссылку на нынешний фронтенд. В действующем файле `/etc/nginx/sites-available/travelsplit` установите `root /opt/travelsplit/frontend-current;` и проверьте `nginx -t` перед `systemctl reload nginx`. На этом этапе сайт продолжит обслуживаться из прежнего каталога.
+
+```bash
+ln -sT "$(readlink -f /opt/travelsplit/current/frontend)" /opt/travelsplit/frontend-current
+```
+
+Запишите путь предыдущей версии из вывода `readlink` для отката. Затем переключите ссылку на новый каталог одной операцией перемещения.
+
+```bash
+readlink -f /opt/travelsplit/frontend-current
+ln -sT "$release" /opt/travelsplit/.frontend-next &&
+  mv -Tf /opt/travelsplit/.frontend-next /opt/travelsplit/frontend-current
+```
+
+Откройте публичный адрес в инкогнито, проверьте главную и вход, затем проверьте изменения на телефоне. Чтобы откатить фронтенд, повторите переключение со значением `release`, равным сохранённому предыдущему пути. Для следующих обновлений статики достаточно сборки, передачи архива и переключения ссылки. При полном обновлении сервиса переведите `frontend-current` на фронтенд нового общего релиза.
+
+Для версии, уже отправленной жюри, сохраните её проверяемый адрес и опубликуйте новую сборку отдельно. GitHub Actions можно использовать для сборки и публикации архива. Автоматическую доставку добавляйте после настройки сетевого доступа к SSH, например через runner в сети мехмата. [Правила сдачи версии](https://docs.pd-mmcs.ru/release)
+
 ## Обновление и откат
 
 Перед обновлением остановите изменения на время миграций по согласованному окну и сделайте резервную копию. Сохраните текущий путь релиза.

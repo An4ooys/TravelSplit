@@ -1,7 +1,8 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import ColorPicker from './ColorPicker';
 import { contrast } from './colors';
-import { backgroundArtwork, backgroundOptions, defaults, legibleText, paletteFields, presets, type ColorMode, type FontChoice, type MargoAppearance } from './margoAppearance';
+import { backgroundArtwork, backgroundOptions, defaults, legibleText, mobileBackgroundArtwork, mobileBackgroundGroups,
+  paletteFields, presets, type ColorMode, type FontChoice, type MargoAppearance, type MobileBackground } from './margoAppearance';
 import './margo-atmosphere.css';
 
 const tabs = [
@@ -80,6 +81,7 @@ export default function MargoAtmosphere({ initial, initialMode, initialMotion, e
     '--preview-ink': legibleText(palette.text, palette.surface),
     '--preview-accent': palette.accent, '--preview-action': legibleText(palette.text, palette.accent),
     '--preview-artwork': backgroundArtwork(draft.background),
+    '--preview-mobile-artwork': mobileBackgroundArtwork(draft.mobileBackground),
   } as CSSProperties;
 
   return <dialog id="margo-atmosphere" ref={dialog} aria-labelledby="margo-atmosphere-title"
@@ -136,6 +138,18 @@ export default function MargoAtmosphere({ initial, initialMode, initialMotion, e
                 setDraft(previous => ({ ...previous, backgroundColors: { ...previous.backgroundColors, [mode]: null } }))
               }>{tr('Цвет из палитры', 'Use palette color')}</button>}
             </div>
+            <label className="margo-font margo-mobile-background">
+              {tr('Фон для телефона', 'Phone background')}
+              <select value={draft.mobileBackground ?? ''} onChange={event => {
+                const mobileBackground = (event.target.value || null) as MobileBackground | null;
+                setDraft(previous => ({ ...previous, mobileBackground }));
+              }}>
+                <option value="">{tr('Как на компьютере', 'Same as desktop')}</option>
+                {mobileBackgroundGroups.map(group => <optgroup key={group.en} label={group[en ? 'en' : 'ru']}>
+                  {group.ids.map(id => <option key={id} value={id}>{group[en ? 'en' : 'ru']} {id}</option>)}
+                </optgroup>)}
+              </select>
+            </label>
             <div className="margo-background-grid" role="group" aria-label={tr('Рисунок фона', 'Background artwork')}>
               {backgroundOptions.map(item => <button key={item.id} type="button" aria-pressed={draft.background === item.id}
                 onClick={() => setDraft(previous => ({ ...previous, background: item.id }))}>
@@ -143,7 +157,7 @@ export default function MargoAtmosphere({ initial, initialMode, initialMotion, e
                   style={{ backgroundImage: backgroundArtwork(item.id) }} />{item[en ? 'en' : 'ru']}
               </button>)}
             </div>
-            {draft.background !== 'plain' && <label className="margo-range">
+            {(draft.background !== 'plain' || draft.mobileBackground) && <label className={draft.background === 'plain' ? 'margo-range margo-mobile-range' : 'margo-range'}>
               <span>{tr('Видимость фона', 'Background intensity')}</span><output>{draft.intensity}%</output>
               <input type="range" min={0} max={100} step={5} value={draft.intensity}
                 onChange={event => setDraft(previous => ({ ...previous, intensity: event.target.valueAsNumber }))} />
@@ -166,7 +180,7 @@ export default function MargoAtmosphere({ initial, initialMode, initialMotion, e
           </>}
         </section>
 
-        <div className="margo-atmosphere-preview" aria-label={tr('Предпросмотр', 'Preview')} style={preview}>
+        <div className="margo-atmosphere-preview" data-mobile-artwork={draft.mobileBackground ? "on" : undefined} aria-label={tr('Предпросмотр', 'Preview')} style={preview}>
           <div className="margo-preview-rail" aria-hidden="true"><b>✳</b><i /><i /><i /></div>
           <div className="margo-preview-body">
             <small>{tr('Предпросмотр', 'Preview')}</small>

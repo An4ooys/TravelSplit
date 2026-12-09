@@ -187,6 +187,17 @@
 .margo-atmosphere-note { color: var(--muted); }
 .margo-atmosphere-actions { margin-top: 22px; padding-top: 14px; border-top: 1px solid var(--line); }
 
+.margo-mobile-background, .margo-mobile-range { display: none; }
+
+@media (max-width: 760px) {
+  .margo-mobile-background, .margo-mobile-range { display: grid; }
+  .margo-atmosphere-preview[data-mobile-artwork="on"] {
+    background-image: var(--preview-mobile-artwork);
+    background-position: center 42%;
+    background-size: cover;
+  }
+}
+
 @media (max-width: 590px) {
   .margo-atmosphere-content { grid-template-columns: minmax(0, 1fr); gap: 13px; }
   .margo-atmosphere-preview { grid-template-columns: 27px minmax(0, 1fr); min-height: 84px; }
